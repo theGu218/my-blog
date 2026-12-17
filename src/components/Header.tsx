@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PenLine, Search } from "lucide-react";
-import { getOwnerSession } from "@/lib/auth/server";
+import { getViewerContext } from "@/lib/auth/server";
 import { siteConfig } from "@/lib/site";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -10,7 +10,7 @@ import { ThemeToggle } from "./ThemeToggle";
  * - 主人视角（登录后）：额外显现「写文章」与「管理」入口。
  */
 export async function Header() {
-  const session = await getOwnerSession();
+  const { isOwner } = await getViewerContext();
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-sm">
@@ -36,7 +36,7 @@ export async function Header() {
             </Link>
           ))}
 
-          {session && (
+          {isOwner && (
             <>
               <Link
                 href="/admin"

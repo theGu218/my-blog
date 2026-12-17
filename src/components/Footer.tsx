@@ -1,29 +1,25 @@
 import Link from "next/link";
-import { siteConfig } from "@/lib/site";
+import { getViewerContext } from "@/lib/auth/server";
+import { ViewModeSwitch } from "./ViewModeSwitch";
 
 /**
- * 全站页脚：安静落款，在右下角保留一个极克制的后台入口。
+ * 极简页脚：仅在右下角保留低调的后台入口「札」；
+ * 当站长处于游客预览模式时，在旁提供一键切回主人视角的快捷按钮。
  */
-export function Footer() {
-  const year = new Date().getFullYear();
+export async function Footer() {
+  const { isVisitorPreview } = await getViewerContext();
 
   return (
     <footer className="mt-20 border-t border-border/80">
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center justify-between gap-2 px-6 py-8 text-xs text-muted sm:flex-row">
-        <p>
-          © {year} {siteConfig.author} · {siteConfig.title}
-        </p>
-        <div className="flex items-center gap-3">
-          <span>文字以纯文本长期留存</span>
-          <span aria-hidden="true">·</span>
-          <Link
-            href="/admin"
-            className="text-muted/60 transition-colors hover:text-foreground"
-            title="主人入口"
-          >
-            札
-          </Link>
-        </div>
+      <div className="mx-auto flex w-full max-w-3xl items-center justify-end gap-4 px-6 py-6 text-xs text-muted">
+        {isVisitorPreview && <ViewModeSwitch isVisitorPreview compact />}
+        <Link
+          href="/admin"
+          className="text-muted/60 transition-colors hover:text-foreground"
+          title="主人入口"
+        >
+          札
+        </Link>
       </div>
     </footer>
   );

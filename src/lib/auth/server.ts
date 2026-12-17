@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import {
   SESSION_COOKIE_NAME,
+  VIEW_MODE_COOKIE_NAME,
   getAllowedVisibilities,
   verifySessionToken,
   type OwnerSession,
@@ -56,18 +57,41 @@ export async function getOwnerSession(): Promise<OwnerSession | null> {
 }
 
 /**
- * 便捷方法：返回当前请求是否为主人，以及允许访问的文章可见范围。
+ * 返回当前页面的浏览视角：
+ * - isAuthenticatedOwner：是否已登录为站长本人（决定能否切换视角/进入后台）
+ * - isVisitorPreview：站长是否正在预览「游客视角」
+ * - isOwner：当前前台是否按主人视角渲染（预览游客视角时为 false）
+ * - allowedVisibilities：当前页面允许展示的文章范围
  */
 export async function getViewerContext(): Promise<{
   session: OwnerSession | null;
+  isAuthenticatedOwner: boolean;
+  isVisitorPreview: boolean;
   isOwner: boolean;
   allowedVisibilities: readonly PostVisibility[];
 }> {
   const session = await getOwnerSession();
+  const isAuthenticatedOwner = session !== null;
+
+  let isVisitorPreview = false;
+  if (isAuthenticatedOwner) {
+    try {
+      const cookieStore = await cookies();
+      isVisitorPreview =
+        cookieStore.get(VIEW_MODE_COOKIE_NAME)?.value === "visitor";
+    } catch {
+      isVisitorPreview = false;
+    }
+  }
+
+  const isOwner = isAuthenticatedOwner && !isVisitorPreview;
+
   return {
     session,
-    isOwner: session !== null,
-    allowedVisibilities: getAllowedVisibilities(session),
+    isAuthenticatedOwner,
+    isVisitorPreview,
+    isOwner,
+    allowedVisibilities: getAllowedVisibilities(isOwner ? session : null),
   };
 }
 

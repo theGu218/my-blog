@@ -3,6 +3,7 @@ import type { PostVisibility } from "../content/types.ts";
 
 export const SESSION_COOKIE_NAME = "gewu_session";
 export const OAUTH_STATE_COOKIE_NAME = "gewu_oauth_state";
+export const VIEW_MODE_COOKIE_NAME = "gewu_view_mode";
 export const DEFAULT_SESSION_TTL_SECONDS = 14 * 24 * 60 * 60; // 14 天
 
 export interface OwnerSession {

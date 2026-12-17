@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PostListItem } from "@/components/PostListItem";
+import { ViewModeSwitch } from "@/components/ViewModeSwitch";
 import { getViewerContext } from "@/lib/auth/server";
 import { getContentRepository } from "@/lib/content";
 import { siteConfig } from "@/lib/site";
@@ -7,30 +8,30 @@ import { siteConfig } from "@/lib/site";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const { isOwner, allowedVisibilities } = await getViewerContext();
+  const {
+    isAuthenticatedOwner,
+    isVisitorPreview,
+    isOwner,
+    allowedVisibilities,
+  } = await getViewerContext();
   const repo = getContentRepository();
   const posts = await repo.listPosts(allowedVisibilities);
 
   return (
     <div className="space-y-12">
-      {/* 简介区 */}
-      <section className="space-y-3 border-b border-border/80 pb-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      {/* 极简标题区 */}
+      <section className="border-b border-border/80 pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-serif text-3xl font-semibold tracking-wide text-foreground">
             {siteConfig.title}
           </h1>
-          {isOwner && (
-            <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs text-accent">
-              主人视角 · 含私密与草稿
-            </span>
+          {isAuthenticatedOwner && (
+            <ViewModeSwitch isVisitorPreview={isVisitorPreview} />
           )}
         </div>
-        <p className="max-w-xl text-base leading-7 text-muted">
-          {siteConfig.subtitle}
-        </p>
       </section>
 
-      {/* 最新文章列表（访客仅见公开，主人见全部） */}
+      {/* 最新文章列表（访客或游客预览仅见公开，主人视角见全部） */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium tracking-wider text-muted">
