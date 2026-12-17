@@ -1,0 +1,368 @@
+@import "tailwindcss";
+
+/* 手动切换白天 / 黑夜模式时使用 html.dark 类控制 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #faf9f5;
+  --surface: #ffffff;
+  --surface-subtle: #f2f0e8;
+  --border: #e5e2d9;
+  --foreground: #1f1e1b;
+  --muted: #6b685f;
+  --accent: #3d5a52;
+  --code-bg: #f4f2eb;
+  --code-border: #e5e2d9;
+}
+
+.dark {
+  --background: #141413;
+  --surface: #1b1b19;
+  --surface-subtle: #232320;
+  --border: #2e2d29;
+  --foreground: #e8e6df;
+  --muted: #9a968a;
+  --accent: #7fa699;
+  --code-bg: #1b1b19;
+  --code-border: #2e2d29;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+}
+
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* ============================================================
+ * 文章正文排版（纸墨沉静风格）
+ * ============================================================ */
+.prose-gewu {
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.9;
+  word-break: break-word;
+}
+
+.prose-gewu > *:first-child {
+  margin-top: 0;
+}
+
+.prose-gewu p {
+  margin: 1.15em 0;
+}
+
+.prose-gewu h1,
+.prose-gewu h2,
+.prose-gewu h3,
+.prose-gewu h4 {
+  position: relative;
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--foreground);
+  scroll-margin-top: 5.5rem;
+}
+
+.prose-gewu h2 {
+  margin-top: 2.2em;
+  margin-bottom: 0.75em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.35rem;
+  line-height: 1.45;
+}
+
+.prose-gewu h3 {
+  margin-top: 1.75em;
+  margin-bottom: 0.6em;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.prose-gewu h4 {
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+  font-size: 1rem;
+}
+
+.prose-gewu .heading-anchor {
+  position: absolute;
+  left: -1.15rem;
+  color: var(--muted);
+  text-decoration: none;
+  opacity: 0;
+  font-weight: 400;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.prose-gewu h2:hover .heading-anchor,
+.prose-gewu h3:hover .heading-anchor,
+.prose-gewu .heading-anchor:focus {
+  opacity: 0.7;
+}
+
+.prose-gewu .heading-anchor:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .prose-gewu .heading-anchor {
+    display: none;
+  }
+}
+
+.prose-gewu a:not(.heading-anchor) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.prose-gewu a:not(.heading-anchor):hover {
+  text-decoration-color: var(--accent);
+}
+
+.prose-gewu strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.prose-gewu blockquote {
+  margin: 1.4em 0;
+  padding: 0.25em 0 0.25em 1.1em;
+  border-left: 2.5px solid var(--accent);
+  color: var(--muted);
+}
+
+.prose-gewu blockquote p {
+  margin: 0.5em 0;
+}
+
+.prose-gewu ul,
+.prose-gewu ol {
+  margin: 1em 0;
+  padding-left: 1.5em;
+}
+
+.prose-gewu ul {
+  list-style-type: disc;
+}
+
+.prose-gewu ol {
+  list-style-type: decimal;
+}
+
+.prose-gewu li {
+  margin: 0.35em 0;
+}
+
+.prose-gewu hr {
+  margin: 2.2em 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+.prose-gewu :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+/* 代码块 */
+.prose-gewu .code-block {
+  margin: 1.4em 0;
+  border: 1px solid var(--code-border);
+  border-radius: 0.5rem;
+  background-color: var(--code-bg);
+  overflow: hidden;
+}
+
+.prose-gewu .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.9rem;
+  border-bottom: 1px solid var(--code-border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
+.prose-gewu .code-block pre {
+  margin: 0;
+  padding: 0.95rem 1.05rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.prose-gewu .code-block code {
+  font-family: var(--font-mono);
+  background: transparent;
+}
+
+/* 图片与图注 */
+.prose-gewu .article-figure {
+  margin: 1.6em 0;
+  text-align: center;
+}
+
+.prose-gewu .article-figure img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.4rem;
+  border: 1px solid var(--border);
+}
+
+.prose-gewu .article-figure figcaption {
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* 表格 */
+.prose-gewu table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.4em 0;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.prose-gewu th,
+.prose-gewu td {
+  border: 1px solid var(--border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.prose-gewu th {
+  background-color: var(--surface-subtle);
+  font-weight: 600;
+}
+
+/* 数学公式块（窄屏可横向滚动，防止撑破手机排版） */
+.prose-gewu .math-block {
+  margin: 1.4em 0;
+  padding: 0.5rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  text-align: center;
+}
+
+.prose-gewu .math-inline {
+  padding: 0 0.08em;
+}
+
+/* ============================================================
+ * highlight.js 纸墨风代码高亮配色（白天 / 黑夜）
+ * ============================================================ */
+.hljs {
+  color: var(--foreground);
+}
+.hljs-comment,
+.hljs-quote {
+  color: #8a867c;
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-subst {
+  color: #2f5d50;
+  font-weight: 500;
+}
+.hljs-string,
+.hljs-doctag,
+.hljs-regexp {
+  color: #8b4a2b;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-variable,
+.hljs-template-variable {
+  color: #2b5b84;
+}
+.hljs-title,
+.hljs-section,
+.hljs-selector-id {
+  color: #6b3f7d;
+}
+.hljs-built_in,
+.hljs-type,
+.hljs-class .hljs-title {
+  color: #8a5a18;
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-name {
+  color: #3d5a52;
+}
+
+.dark .hljs-comment,
+.dark .hljs-quote {
+  color: #7c786e;
+}
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-subst {
+  color: #88b8a6;
+}
+.dark .hljs-string,
+.dark .hljs-doctag,
+.dark .hljs-regexp {
+  color: #d69c77;
+}
+.dark .hljs-number,
+.dark .hljs-literal,
+.dark .hljs-variable,
+.dark .hljs-template-variable {
+  color: #82b4d9;
+}
+.dark .hljs-title,
+.dark .hljs-section,
+.dark .hljs-selector-id {
+  color: #c2a0d4;
+}
+.dark .hljs-built_in,
+.dark .hljs-type,
+.dark .hljs-class .hljs-title {
+  color: #d8b578;
+}
+.dark .hljs-attr,
+.dark .hljs-attribute,
+.dark .hljs-name {
+  color: #93bfb0;
+}

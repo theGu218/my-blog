@@ -1,0 +1,239 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import {
+  assertValidImageRelativePath,
+  assertValidSlug,
+  buildSafeImageRelativePath,
+  getMimeTypeFromPath,
+  parseMarkdownPost,
+  serializeMarkdownPost,
+  sortPostSummaries,
+} from "./markdown.ts";
+import { SlugConflictError, type ContentRepository } from "./repository.ts";
+import {
+  ALL_POST_VISIBILITIES,
+  IMAGE_DIR_MAP,
+  VISIBILITY_DIR_MAP,
+  type ImageVisibility,
+  type Post,
+  type PostSummary,
+  type PostVisibility,
+  type SaveImageInput,
+  type SaveImageResult,
+  type SavePostInput,
+  type StoredImage,
+} from "./types.ts";
+
+function isEnoent(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code?: string }).code === "ENOENT"
+  );
+}
+
+/**
+ * 本地目录存储实现：用于本地开发与自动化测试，目录结构与 GitHub 内容仓库完全一致。
+ */
+export class LocalContentRepository implements ContentRepository {
+  private readonly rootDir: string;
+
+  constructor(rootDir: string) {
+    this.rootDir = path.resolve(rootDir);
+  }
+
+  private resolveSafePath(...segments: string[]): string {
+    const resolved = path.resolve(this.rootDir, ...segments);
+    const rootWithSep = this.rootDir.endsWith(path.sep)
+      ? this.rootDir
+      : `${this.rootDir}${path.sep}`;
+
+    if (resolved !== this.rootDir && !resolved.startsWith(rootWithSep)) {
+      throw new Error("非法路径：禁止访问内容根目录之外的文件。");
+    }
+    return resolved;
+  }
+
+  private getPostFilePath(slug: string, visibility: PostVisibility): string {
+    const validSlug = assertValidSlug(slug);
+    return this.resolveSafePath(VISIBILITY_DIR_MAP[visibility], `${validSlug}.md`);
+  }
+
+  private async fileExists(filePath: string): Promise<boolean> {
+    try {
+      await fs.access(filePath);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]> {
+    const results: PostSummary[] = [];
+    const uniqueVisibilities = [...new Set(visibilities)];
+
+    for (const visibility of uniqueVisibilities) {
+      const dirPath = this.resolveSafePath(VISIBILITY_DIR_MAP[visibility]);
+      let entries;
+      try {
+        entries = await fs.readdir(dirPath, { withFileTypes: true });
+      } catch (err) {
+        if (isEnoent(err)) continue;
+        throw err;
+      }
+
+      for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+        const slug = entry.name.slice(0, -3);
+        try {
+          assertValidSlug(slug);
+        } catch {
+          continue;
+        }
+        const raw = await fs.readFile(path.join(dirPath, entry.name), "utf8");
+        const post = parseMarkdownPost(raw, slug, visibility);
+        const { content: _content, ...summary } = post;
+        void _content;
+        results.push(summary);
+      }
+    }
+
+    return sortPostSummaries(results);
+  }
+
+  async getPost(
+    slug: string,
+    allowedVisibilities: readonly PostVisibility[],
+  ): Promise<Post | null> {
+    const validSlug = assertValidSlug(slug);
+
+    for (const visibility of allowedVisibilities) {
+      const filePath = this.getPostFilePath(validSlug, visibility);
+      try {
+        const raw = await fs.readFile(filePath, "utf8");
+        return parseMarkdownPost(raw, validSlug, visibility);
+      } catch (err) {
+        if (isEnoent(err)) continue;
+        throw err;
+      }
+    }
+
+    return null;
+  }
+
+  async savePost(input: SavePostInput): Promise<Post> {
+    const targetSlug = assertValidSlug(input.slug);
+    const targetVisibility = input.visibility;
+    const prevSlug = input.previousSlug
+      ? assertValidSlug(input.previousSlug)
+      : undefined;
+    const prevVisibility = input.previousVisibility;
+
+    const isMoving =
+      Boolean(prevSlug && prevVisibility) &&
+      (prevSlug !== targetSlug || prevVisibility !== targetVisibility);
+
+    // 防止同 slug 在多个目录里并存造成网址歧义
+    for (const vis of ALL_POST_VISIBILITIES) {
+      const isSelfTarget = vis === targetVisibility && !isMoving && Boolean(prevSlug);
+      const isSelfPrevious =
+        Boolean(prevSlug && prevVisibility) &&
+        vis === prevVisibility &&
+        targetSlug === prevSlug;
+
+      if (isSelfTarget || isSelfPrevious) continue;
+
+      const candidatePath = this.getPostFilePath(targetSlug, vis);
+      if (await this.fileExists(candidatePath)) {
+        // 如果是直接编辑现有同位置文章（未传 previousSlug 但传同位置）只拦截跨目录冲突
+        if (vis !== targetVisibility || isMoving) {
+          throw new SlugConflictError(targetSlug, vis);
+        }
+      }
+    }
+
+    const serialized = serializeMarkdownPost(
+      {
+        title: input.title,
+        date: input.date,
+        updatedAt: input.updatedAt,
+        category: input.category,
+        tags: input.tags,
+        summary: input.summary,
+      },
+      input.content,
+    );
+
+    const targetPath = this.getPostFilePath(targetSlug, targetVisibility);
+    await fs.mkdir(path.dirname(targetPath), { recursive: true });
+    await fs.writeFile(targetPath, serialized, "utf8");
+
+    // 跨状态移动或重命名时：先写新文件再删旧文件，保证异常时内容不丢
+    if (isMoving && prevSlug && prevVisibility) {
+      const oldPath = this.getPostFilePath(prevSlug, prevVisibility);
+      try {
+        await fs.unlink(oldPath);
+      } catch (err) {
+        if (!isEnoent(err)) throw err;
+      }
+    }
+
+    return parseMarkdownPost(serialized, targetSlug, targetVisibility);
+  }
+
+  async deletePost(slug: string, visibility: PostVisibility): Promise<boolean> {
+    const filePath = this.getPostFilePath(slug, visibility);
+    try {
+      await fs.unlink(filePath);
+      return true;
+    } catch (err) {
+      if (isEnoent(err)) return false;
+      throw err;
+    }
+  }
+
+  async saveImage(input: SaveImageInput): Promise<SaveImageResult> {
+    const relativePath = buildSafeImageRelativePath(
+      input.fileName,
+      input.datePrefix,
+    );
+    const fullPath = this.resolveSafePath(
+      IMAGE_DIR_MAP[input.visibility],
+      ...relativePath.split("/"),
+    );
+
+    await fs.mkdir(path.dirname(fullPath), { recursive: true });
+    await fs.writeFile(fullPath, input.data);
+
+    return {
+      relativePath,
+      markdownPath: `../../images/${input.visibility}/${relativePath}`,
+      apiUrl: `/api/images/${input.visibility}/${relativePath}`,
+    };
+  }
+
+  async getImage(
+    visibility: ImageVisibility,
+    relativePath: string,
+  ): Promise<StoredImage | null> {
+    const validRelPath = assertValidImageRelativePath(relativePath);
+    const fullPath = this.resolveSafePath(
+      IMAGE_DIR_MAP[visibility],
+      ...validRelPath.split("/"),
+    );
+
+    try {
+      const data = await fs.readFile(fullPath);
+      return {
+        relativePath: validRelPath,
+        visibility,
+        mimeType: getMimeTypeFromPath(validRelPath),
+        data,
+      };
+    } catch (err) {
+      if (isEnoent(err)) return null;
+      throw err;
+    }
+  }
+}

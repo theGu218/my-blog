@@ -1,0 +1,767 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Bold,
+  Code2,
+  Columns2,
+  Eye,
+  Heading2,
+  ImagePlus,
+  PenLine,
+  Quote,
+  Save,
+  Sigma,
+  Trash2,
+} from "lucide-react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { Post, PostVisibility } from "@/lib/content";
+import { renderMarkdown } from "@/lib/markdown-render";
+
+interface PostEditorProps {
+  initialPost?: Post | null;
+  existingCategories: string[];
+  todayDate: string;
+}
+
+type ViewMode = "split" | "write" | "preview";
+
+function suggestSlugFromTitle(date: string, title: string): string {
+  const cleaned = title
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "")
+    .replace(/\.+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+
+  if (!cleaned) return "";
+  return date ? `${date}-${cleaned}` : cleaned;
+}
+
+const VISIBILITY_OPTIONS: {
+  value: PostVisibility;
+  label: string;
+  hint: string;
+}[] = [
+  { value: "draft", label: "草稿", hint: "仅自己可见" },
+  { value: "private", label: "私密", hint: "仅自己可见" },
+  { value: "public", label: "公开", hint: "访客可见" },
+];
+
+/**
+ * 电脑端左右分栏 Markdown 写作台：
+ * 左侧专注写作，右侧实时渲染数学公式、代码高亮与配图，支持选择/粘贴/拖拽传图及 Ctrl+S 保存。
+ */
+export function PostEditor({
+  initialPost,
+  existingCategories,
+  todayDate,
+}: PostEditorProps) {
+  const router = useRouter();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // 已保存到仓库中的原位置，用于支持跨状态移动与重命名
+  const [savedOrigin, setSavedOrigin] = useState<{
+    slug: string;
+    visibility: PostVisibility;
+  } | null>(
+    initialPost
+      ? { slug: initialPost.slug, visibility: initialPost.visibility }
+      : null,
+  );
+
+  const [title, setTitle] = useState(initialPost?.title ?? "");
+  const [slug, setSlug] = useState(initialPost?.slug ?? "");
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(
+    Boolean(initialPost?.slug),
+  );
+  const [date, setDate] = useState(initialPost?.date || todayDate);
+  const [category, setCategory] = useState(initialPost?.category ?? "思考");
+  const [tagsInput, setTagsInput] = useState(
+    initialPost?.tags.join(", ") ?? "",
+  );
+  const [summary, setSummary] = useState(initialPost?.summary ?? "");
+  const [visibility, setVisibility] = useState<PostVisibility>(
+    initialPost?.visibility ?? "private",
+  );
+  const [content, setContent] = useState(initialPost?.content ?? "");
+
+  const [viewMode, setViewMode] = useState<ViewMode>("split");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+    viewHref?: string;
+  } | null>(null);
+
+  const deferredContent = useDeferredValue(content);
+
+  const previewHtml = useMemo(() => {
+    if (!deferredContent.trim()) return "";
+    return renderMarkdown(deferredContent).html;
+  }, [deferredContent]);
+
+  const wordCount = useMemo(() => {
+    const cjk = (content.match(/[\u4e00-\u9fff]/g) ?? []).length;
+    const latin = (
+      content.replace(/[\u4e00-\u9fff]/g, " ").match(/[a-zA-Z0-9]+/g) ?? []
+    ).length;
+    return cjk + latin;
+  }, [content]);
+
+  const hasPrivateImageInPublicPost =
+    visibility === "public" && content.includes("images/private/");
+
+  // 标题变更时自动为新文章生成建议 slug
+  const handleTitleChange = (nextTitle: string) => {
+    setTitle(nextTitle);
+    setDirty(true);
+    if (!slugManuallyEdited) {
+      setSlug(suggestSlugFromTitle(date, nextTitle));
+    }
+  };
+
+  const handleDateChange = (nextDate: string) => {
+    setDate(nextDate);
+    setDirty(true);
+    if (!slugManuallyEdited && title.trim()) {
+      setSlug(suggestSlugFromTitle(nextDate, title));
+    }
+  };
+
+  const insertAtCursor = useCallback(
+    (before: string, after = "", placeholder = "") => {
+      const el = textareaRef.current;
+      if (!el) {
+        setContent((prev) => `${prev}${before}${placeholder}${after}`);
+        setDirty(true);
+        return;
+      }
+
+      const start = el.selectionStart;
+      const end = el.selectionEnd;
+      const selected = content.slice(start, end) || placeholder;
+      const nextValue =
+        content.slice(0, start) + before + selected + after + content.slice(end);
+
+      setContent(nextValue);
+      setDirty(true);
+
+      requestAnimationFrame(() => {
+        el.focus();
+        const cursorStart = start + before.length;
+        el.setSelectionRange(cursorStart, cursorStart + selected.length);
+      });
+    },
+    [content],
+  );
+
+  const handleSave = useCallback(async () => {
+    if (saving) return;
+    if (!title.trim()) {
+      setFeedback({ type: "error", text: "请先填写文章标题。" });
+      return;
+    }
+
+    setSaving(true);
+    setFeedback(null);
+
+    try {
+      const res = await fetch("/api/admin/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          slug: slug.trim() || undefined,
+          date: date.trim(),
+          category: category.trim() || "随笔",
+          tags: tagsInput,
+          summary: summary.trim(),
+          visibility,
+          content,
+          previousSlug: savedOrigin?.slug,
+          previousVisibility: savedOrigin?.visibility,
+        }),
+      });
+
+      const json = (await res.json()) as {
+        ok?: boolean;
+        post?: Post;
+        error?: string;
+      };
+
+      if (!res.ok || !json.post) {
+        setFeedback({
+          type: "error",
+          text: json.error ?? "保存失败，请检查输入后重试。",
+        });
+        setSaving(false);
+        return;
+      }
+
+      const saved = json.post;
+      setSlug(saved.slug);
+      setSlugManuallyEdited(true);
+      setSavedOrigin({ slug: saved.slug, visibility: saved.visibility });
+      setDirty(false);
+      setFeedback({
+        type: "success",
+        text: `已保存为「${
+          saved.visibility === "public"
+            ? "公开"
+            : saved.visibility === "private"
+              ? "私密"
+              : "草稿"
+        }」`,
+        viewHref: `/posts/${encodeURIComponent(saved.slug)}`,
+      });
+
+      // 同步浏览器地址栏，刷新页面也能保持在当前文章
+      window.history.replaceState(
+        null,
+        "",
+        `/admin/editor?slug=${encodeURIComponent(saved.slug)}&visibility=${saved.visibility}`,
+      );
+      router.refresh();
+    } catch {
+      setFeedback({ type: "error", text: "网络异常，保存失败。" });
+    } finally {
+      setSaving(false);
+    }
+  }, [
+    saving,
+    title,
+    slug,
+    date,
+    category,
+    tagsInput,
+    summary,
+    visibility,
+    content,
+    savedOrigin,
+    router,
+  ]);
+
+  // Ctrl+S / Cmd+S 快捷保存
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSave();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleSave]);
+
+  // 上传图片（公开文章存入 public，私密/草稿自动存入 private 隔离）
+  const uploadImageFile = useCallback(
+    async (file: File) => {
+      setUploading(true);
+      setFeedback(null);
+      try {
+        const imageVisibility = visibility === "public" ? "public" : "private";
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("visibility", imageVisibility);
+
+        const res = await fetch("/api/admin/images", {
+          method: "POST",
+          body: formData,
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          markdownPath?: string;
+          error?: string;
+        };
+
+        if (!res.ok || !json.markdownPath) {
+          setFeedback({
+            type: "error",
+            text: json.error ?? "图片上传失败。",
+          });
+          return;
+        }
+
+        const alt =
+          file.name.replace(/\.[^.]+$/, "").trim() || "插图";
+        insertAtCursor(`\n![${alt}](${json.markdownPath})\n`);
+        setFeedback({
+          type: "success",
+          text: `图片已上传至${imageVisibility === "public" ? "公开" : "私密"}图片库并插入正文。`,
+        });
+      } catch {
+        setFeedback({ type: "error", text: "网络异常，图片上传失败。" });
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    },
+    [visibility, insertAtCursor],
+  );
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          void uploadImageFile(file);
+          return;
+        }
+      }
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith("image/")) {
+      e.preventDefault();
+      void uploadImageFile(file);
+    }
+  };
+
+  const handleTextareaKeyDown = (
+    e: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      insertAtCursor("  ");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!savedOrigin || deleting) return;
+    setDeleting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/admin/posts", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(savedOrigin),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setFeedback({ type: "error", text: json.error ?? "删除失败。" });
+        setDeleting(false);
+        return;
+      }
+      router.push("/admin");
+      router.refresh();
+    } catch {
+      setFeedback({ type: "error", text: "网络异常，删除失败。" });
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <div className="editor-wide space-y-5">
+      {/* 顶部操作栏 */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            返回书房管理
+          </Link>
+          <span className="text-xs text-muted/60">|</span>
+          <span className="text-xs text-muted">
+            {savedOrigin ? "编辑札记" : "新建札记"}
+            {dirty && (
+              <span className="ml-1.5 text-accent">· 未保存</span>
+            )}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* 可见范围三段切换 */}
+          <div
+            role="radiogroup"
+            aria-label="文章可见范围"
+            className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs"
+          >
+            {VISIBILITY_OPTIONS.map((opt) => {
+              const active = visibility === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  title={opt.hint}
+                  onClick={() => {
+                    setVisibility(opt.value);
+                    setDirty(true);
+                  }}
+                  className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
+                    active
+                      ? opt.value === "private"
+                        ? "bg-accent text-white font-medium"
+                        : "bg-foreground text-background font-medium"
+                      : "text-muted hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {savedOrigin && !confirmDelete && (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              删除
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            {saving ? "保存中…" : "保存"}
+          </button>
+        </div>
+      </div>
+
+      {/* 删除二次确认条 */}
+      {confirmDelete && savedOrigin && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300/70 bg-red-50/70 px-4 py-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+          <span>
+            确认永久删除「{title || savedOrigin.slug}」？（文件将从仓库移除）
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleDelete()}
+              disabled={deleting}
+              className="rounded-md bg-red-600 px-3 py-1 text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {deleting ? "删除中…" : "确认删除"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              disabled={deleting}
+              className="rounded-md border border-current/30 px-3 py-1 cursor-pointer"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 保存或上传反馈条 */}
+      {feedback && (
+        <div
+          role="status"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs ${
+            feedback.type === "success"
+              ? "border-accent/40 bg-accent/10 text-accent"
+              : "border-red-300/70 bg-red-50/70 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
+          }`}
+        >
+          <span>{feedback.text}</span>
+          {feedback.viewHref && (
+            <Link
+              href={feedback.viewHref}
+              className="font-medium underline underline-offset-4"
+            >
+              打开阅读页查看 →
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* 公开文章引用私密图片的贴心提醒 */}
+      {hasPrivateImageInPublicPost && (
+        <div className="rounded-lg border border-amber-300/70 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+          提示：正文里引用了私密图片目录（<code className="font-mono">images/private/</code>），公开后未登录访客将无法加载该图；如需对外展示，请在「公开」状态下重新上传该图片。
+        </div>
+      )}
+
+      {/* 元信息表单 */}
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => handleTitleChange(e.target.value)}
+          placeholder="在此输入文章标题…"
+          aria-label="文章标题"
+          className="w-full border-b border-border/70 bg-transparent pb-2 font-serif text-xl font-semibold text-foreground placeholder:text-muted/50 focus:border-accent focus:outline-none sm:text-2xl"
+        />
+
+        <div className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-2 lg:grid-cols-4">
+          <label className="space-y-1">
+            <span className="text-muted">文件标识（网址路径）</span>
+            <input
+              type="text"
+              value={slug}
+              onChange={(e) => {
+                setSlug(e.target.value);
+                setSlugManuallyEdited(true);
+                setDirty(true);
+              }}
+              placeholder="例如 2026-12-17-随思"
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+            />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-muted">日期</span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => handleDateChange(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+            />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-muted">分类</span>
+            <input
+              type="text"
+              list="gewu-categories"
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setDirty(true);
+              }}
+              placeholder="思考 / 随笔 / 笔记"
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+            />
+            <datalist id="gewu-categories">
+              {existingCategories.map((cat) => (
+                <option key={cat} value={cat} />
+              ))}
+            </datalist>
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-muted">标签（逗号分隔）</span>
+            <input
+              type="text"
+              value={tagsInput}
+              onChange={(e) => {
+                setTagsInput(e.target.value);
+                setDirty(true);
+              }}
+              placeholder="控制论, 随笔"
+              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+            />
+          </label>
+        </div>
+
+        <label className="block space-y-1 text-xs">
+          <span className="text-muted">摘要（可留空，留空则自动截取正文开头）</span>
+          <input
+            type="text"
+            value={summary}
+            onChange={(e) => {
+              setSummary(e.target.value);
+              setDirty(true);
+            }}
+            placeholder="一两句话概括这篇札记的核心想法…"
+            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+          />
+        </label>
+      </div>
+
+      {/* 写作工具栏 + 视图切换 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border border-b-0 border-border bg-surface-subtle/70 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            title="插入二级标题"
+            onClick={() => insertAtCursor("\n## ", "", "小节标题")}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+          >
+            <Heading2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">标题</span>
+          </button>
+          <button
+            type="button"
+            title="加粗"
+            onClick={() => insertAtCursor("**", "**", "重点文字")}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+          >
+            <Bold className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            title="引用"
+            onClick={() => insertAtCursor("\n> ", "", "引用内容")}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+          >
+            <Quote className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            title="插入代码块"
+            onClick={() =>
+              insertAtCursor("\n```python\n", "\n```\n", "# 在此粘贴代码")
+            }
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+          >
+            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">代码</span>
+          </button>
+          <button
+            type="button"
+            title="插入块级数学公式"
+            onClick={() =>
+              insertAtCursor("\n$$\n", "\n$$\n", "G(s) = \\frac{1}{s + 1}")
+            }
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+          >
+            <Sigma className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">公式</span>
+          </button>
+          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void uploadImageFile(file);
+            }}
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            title="上传图片（也支持直接粘贴截图或拖入编辑区）"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-accent disabled:opacity-50 cursor-pointer"
+          >
+            <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{uploading ? "上传中…" : "上传图片"}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <span className="hidden font-mono md:inline">{wordCount} 字</span>
+          <div className="inline-flex rounded-md border border-border bg-surface p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode("write")}
+              title="仅写作"
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer ${
+                viewMode === "write"
+                  ? "bg-surface-subtle text-foreground font-medium"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <PenLine className="h-3 w-3" aria-hidden="true" />
+              写作
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("split")}
+              title="左右分栏"
+              className={`hidden items-center gap-1 rounded px-2 py-0.5 lg:inline-flex cursor-pointer ${
+                viewMode === "split"
+                  ? "bg-surface-subtle text-foreground font-medium"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <Columns2 className="h-3 w-3" aria-hidden="true" />
+              分栏
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("preview")}
+              title="仅预览"
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer ${
+                viewMode === "preview"
+                  ? "bg-surface-subtle text-foreground font-medium"
+                  : "text-muted hover:text-foreground"
+              }`}
+            >
+              <Eye className="h-3 w-3" aria-hidden="true" />
+              预览
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 左右分栏主体 */}
+      <div
+        className={`-mt-5 grid overflow-hidden rounded-b-xl border border-border bg-surface ${
+          viewMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
+        }`}
+      >
+        {/* 左侧 Markdown 输入区 */}
+        {viewMode !== "preview" && (
+          <div
+            className={`flex flex-col ${
+              viewMode === "split" ? "lg:border-r lg:border-border" : ""
+            }`}
+          >
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={(e) => {
+                setContent(e.target.value);
+                setDirty(true);
+              }}
+              onPaste={handlePaste}
+              onDrop={handleDrop}
+              onKeyDown={handleTextareaKeyDown}
+              placeholder="在此静心落笔（支持 Markdown、$行内公式$、$$公式块$$、代码块；可直接 Ctrl+V 粘贴截图上传，Ctrl+S 保存）…"
+              aria-label="文章正文 Markdown"
+              className="min-h-[540px] w-full flex-1 resize-y bg-transparent p-5 font-mono text-sm leading-7 text-foreground placeholder:text-muted/50 focus:outline-none"
+            />
+          </div>
+        )}
+
+        {/* 右侧实时渲染预览区 */}
+        {viewMode !== "write" && (
+          <div className="min-h-[540px] overflow-y-auto bg-background/40 p-6">
+            {previewHtml ? (
+              <div
+                className="prose-gewu"
+                dangerouslySetInnerHTML={{ __html: previewHtml }}
+              />
+            ) : (
+              <p className="py-12 text-center text-sm text-muted/70">
+                实时预览区：在左侧输入 Markdown，公式、代码块与配图将同步呈现。
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      <p className="text-right text-[11px] text-muted">
+        快捷键：Ctrl+S 保存 · Tab 缩进 · 直接粘贴或拖入图片自动上传（单张 ≤ 4MB）
+      </p>
+    </div>
+  );
+}
