@@ -6,6 +6,9 @@ import type {
   SaveImageInput,
   SaveImageResult,
   SavePostInput,
+  SearchPostHit,
+  SearchPostsOptions,
+  SiteProfile,
   StoredImage,
 } from "./types.ts";
 
@@ -27,13 +30,19 @@ export interface ContentRepository {
   /** 列出指定可见范围的文章摘要（未登录调用方仅传 ["public"]） */
   listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]>;
 
+  /** 列出指定可见范围的完整文章（含正文，用于全文检索与受控服务端汇总） */
+  listPostsWithContent(visibilities: readonly PostVisibility[]): Promise<Post[]>;
+
+  /** 在指定可见范围内检索文章（覆盖标题、摘要、分类、标签、时间与正文全文） */
+  searchPosts(options: SearchPostsOptions): Promise<SearchPostHit[]>;
+
   /** 读取单篇文章；仅在 allowedVisibilities 范围内查找 */
   getPost(
     slug: string,
     allowedVisibilities: readonly PostVisibility[],
   ): Promise<Post | null>;
 
-  /** 新建或保存文章；支持跨状态（草稿 / 私密 / 公开）移动及重命名 */
+  /** 新建或保存文章；支持跨状态移动、重命名、防覆盖（createOnly）与幂等重试（idempotencyKey） */
   savePost(input: SavePostInput): Promise<Post>;
 
   /** 删除指定状态下的文章，返回是否确实删除了文件 */
@@ -47,4 +56,10 @@ export interface ContentRepository {
     visibility: ImageVisibility,
     relativePath: string,
   ): Promise<StoredImage | null>;
+
+  /** 读取站点与个人主页配置（不存在时回退为默认配置） */
+  getProfile(): Promise<SiteProfile>;
+
+  /** 保存站点与个人主页配置到 content/profile.json */
+  saveProfile(profile: SiteProfile): Promise<SiteProfile>;
 }

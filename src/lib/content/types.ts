@@ -1,6 +1,6 @@
 /**
  * 格物札记核心内容类型定义。
- * 所有文章均以纯文本 Markdown (.md) 存储，不依赖任何数据库。
+ * 所有文章均以纯文本 Markdown (.md) 存储，个人主页配置存为纯文本 JSON，不依赖任何数据库。
  */
 
 export type PostVisibility = "public" | "private" | "draft";
@@ -24,13 +24,27 @@ export const IMAGE_DIR_MAP: Record<ImageVisibility, string> = {
   private: "images/private",
 };
 
+export const PROFILE_REPO_PATH = "content/profile.json";
+
 export interface PostFrontmatter {
   title: string;
-  /** 发布或创建日期，推荐 YYYY-MM-DD */
+  /** 文章创建/发布/记录日期，推荐 YYYY-MM-DD */
   date: string;
   /** 最近修改日期，推荐 YYYY-MM-DD */
   updatedAt?: string;
-  /** 分类名称，如“思考”“随笔”“自动化笔记” */
+  /** 事件确切发生日期（仅在确切知道年月日时填写 YYYY-MM-DD，模糊回忆留空） */
+  eventDate?: string;
+  /** 模糊发生时间（如“2026 年某个下午”，不伪造具体月日） */
+  eventFuzzyDate?: string;
+  /** 讲述或回忆起这件事的日期（如 YYYY-MM-DD） */
+  toldDate?: string;
+  /** 来源标识（如 "manual" / "chatgpt" / "notion"） */
+  source?: string;
+  /** 是否标记为特别珍藏 */
+  starred?: boolean;
+  /** 防重复写入的幂等键（用于安全重试） */
+  idempotencyKey?: string;
+  /** 分类名称，如“思考”“随笔”“留迹”“学习笔记” */
   category: string;
   /** 标签列表 */
   tags: string[];
@@ -57,13 +71,48 @@ export interface SavePostInput {
   /** 修改已有文章时，用于支持跨状态移动或重命名 */
   previousSlug?: string;
   previousVisibility?: PostVisibility;
+  /** 为 true 时禁止覆盖任何已存在的同名文章（用于 AI/草稿安全新建） */
+  createOnly?: boolean;
   title: string;
   date: string;
   updatedAt?: string;
+  eventDate?: string;
+  eventFuzzyDate?: string;
+  toldDate?: string;
+  source?: string;
+  starred?: boolean;
+  idempotencyKey?: string;
   category: string;
   tags: string[];
   summary: string;
   content: string;
+}
+
+export interface SearchPostsOptions {
+  visibilities: readonly PostVisibility[];
+  /** 关键词（支持空格分隔多词，匹配标题、摘要、分类、标签、时间与正文全文） */
+  query?: string;
+  category?: string;
+  tag?: string;
+  /** 按年份筛选（优先匹配事件年份，兼容模糊时间中的四位年份） */
+  year?: string;
+  starredOnly?: boolean;
+  limit?: number;
+}
+
+export type SearchMatchField =
+  | "title"
+  | "summary"
+  | "tags"
+  | "category"
+  | "date"
+  | "content";
+
+export interface SearchPostHit {
+  post: PostSummary;
+  matchedIn: SearchMatchField[];
+  /** 命中正文时展示上下文摘录，否则回退为摘要 */
+  snippet: string;
 }
 
 export interface SaveImageInput {
@@ -88,4 +137,42 @@ export interface StoredImage {
   visibility: ImageVisibility;
   mimeType: string;
   data: Buffer;
+}
+
+export interface ProfileLink {
+  label: string;
+  url: string;
+  handle?: string;
+}
+
+export interface ProfileInterestItem {
+  name: string;
+  note?: string;
+}
+
+export interface ProfileSection {
+  id: string;
+  icon?: string;
+  title: string;
+  items: ProfileInterestItem[];
+}
+
+export interface SiteProfile {
+  /** 网站名称（可在后台随时修改，默认「格物札记」） */
+  siteTitle: string;
+  /** 站长署名 / 昵称（可在后台随时修改，默认「顾梣」） */
+  name: string;
+  /** 一句话身份标签 */
+  tagline: string;
+  /** 个人简介正文 */
+  bio: string;
+  /** 近况（留空时前台自动隐藏） */
+  nowDoing?: string;
+  /** 公开头像地址（支持仓库相对路径或 /api/images/public/...） */
+  avatarUrl?: string;
+  /** 社交账号与外部跳转链接 */
+  links: ProfileLink[];
+  /** 可自由增删的兴趣板块（歌手、动漫、作家、游戏等） */
+  sections: ProfileSection[];
+  updatedAt?: string;
 }

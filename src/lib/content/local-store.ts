@@ -5,14 +5,18 @@ import {
   assertValidSlug,
   buildSafeImageRelativePath,
   getMimeTypeFromPath,
+  normalizePathPrefix,
   parseMarkdownPost,
   serializeMarkdownPost,
   sortPostSummaries,
 } from "./markdown.ts";
+import { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
 import { SlugConflictError, type ContentRepository } from "./repository.ts";
+import { filterAndRankPosts } from "./search.ts";
 import {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
   type ImageVisibility,
   type Post,
@@ -21,6 +25,9 @@ import {
   type SaveImageInput,
   type SaveImageResult,
   type SavePostInput,
+  type SearchPostHit,
+  type SearchPostsOptions,
+  type SiteProfile,
   type StoredImage,
 } from "./types.ts";
 
@@ -35,12 +42,16 @@ function isEnoent(err: unknown): boolean {
 
 /**
  * 本地目录存储实现：用于本地开发与自动化测试，目录结构与 GitHub 内容仓库完全一致。
+ * 支持可选 pathPrefix 将读写限定在独立子目录（沙盒隔离）。
  */
 export class LocalContentRepository implements ContentRepository {
   private readonly rootDir: string;
 
-  constructor(rootDir: string) {
-    this.rootDir = path.resolve(rootDir);
+  constructor(rootDir: string, pathPrefix?: string) {
+    const cleanPrefix = normalizePathPrefix(pathPrefix);
+    this.rootDir = cleanPrefix
+      ? path.resolve(rootDir, ...cleanPrefix.split("/"))
+      : path.resolve(rootDir);
   }
 
   private resolveSafePath(...segments: string[]): string {
@@ -69,8 +80,10 @@ export class LocalContentRepository implements ContentRepository {
     }
   }
 
-  async listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]> {
-    const results: PostSummary[] = [];
+  async listPostsWithContent(
+    visibilities: readonly PostVisibility[],
+  ): Promise<Post[]> {
+    const results: Post[] = [];
     const uniqueVisibilities = [...new Set(visibilities)];
 
     for (const visibility of uniqueVisibilities) {
@@ -92,14 +105,24 @@ export class LocalContentRepository implements ContentRepository {
           continue;
         }
         const raw = await fs.readFile(path.join(dirPath, entry.name), "utf8");
-        const post = parseMarkdownPost(raw, slug, visibility);
-        const { content: _content, ...summary } = post;
-        void _content;
-        results.push(summary);
+        results.push(parseMarkdownPost(raw, slug, visibility));
       }
     }
 
     return sortPostSummaries(results);
+  }
+
+  async listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]> {
+    const full = await this.listPostsWithContent(visibilities);
+    return full.map(({ content: _content, ...summary }) => {
+      void _content;
+      return summary;
+    });
+  }
+
+  async searchPosts(options: SearchPostsOptions): Promise<SearchPostHit[]> {
+    const full = await this.listPostsWithContent(options.visibilities);
+    return filterAndRankPosts(full, options);
   }
 
   async getPost(
@@ -129,25 +152,39 @@ export class LocalContentRepository implements ContentRepository {
       ? assertValidSlug(input.previousSlug)
       : undefined;
     const prevVisibility = input.previousVisibility;
+    const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+
+    // 幂等校验：新建请求若携带相同的 idempotencyKey，直接返回已保存的文章，绝不建第二份
+    if (idempotencyKey && !prevSlug) {
+      const existingAll = await this.listPostsWithContent(ALL_POST_VISIBILITIES);
+      const duplicate = existingAll.find(
+        (p) => p.idempotencyKey === idempotencyKey,
+      );
+      if (duplicate) {
+        return duplicate;
+      }
+    }
 
     const isMoving =
       Boolean(prevSlug && prevVisibility) &&
       (prevSlug !== targetSlug || prevVisibility !== targetVisibility);
 
-    // 防止同 slug 在多个目录里并存造成网址歧义
+    // 防止同 slug 冲突；createOnly=true 时连同目录已有文章也严格禁止覆盖
     for (const vis of ALL_POST_VISIBILITIES) {
-      const isSelfTarget = vis === targetVisibility && !isMoving && Boolean(prevSlug);
-      const isSelfPrevious =
-        Boolean(prevSlug && prevVisibility) &&
-        vis === prevVisibility &&
-        targetSlug === prevSlug;
+      if (!input.createOnly) {
+        const isSelfTarget =
+          vis === targetVisibility && !isMoving && Boolean(prevSlug);
+        const isSelfPrevious =
+          Boolean(prevSlug && prevVisibility) &&
+          vis === prevVisibility &&
+          targetSlug === prevSlug;
 
-      if (isSelfTarget || isSelfPrevious) continue;
+        if (isSelfTarget || isSelfPrevious) continue;
+      }
 
       const candidatePath = this.getPostFilePath(targetSlug, vis);
       if (await this.fileExists(candidatePath)) {
-        // 如果是直接编辑现有同位置文章（未传 previousSlug 但传同位置）只拦截跨目录冲突
-        if (vis !== targetVisibility || isMoving) {
+        if (input.createOnly || vis !== targetVisibility || isMoving) {
           throw new SlugConflictError(targetSlug, vis);
         }
       }
@@ -158,6 +195,12 @@ export class LocalContentRepository implements ContentRepository {
         title: input.title,
         date: input.date,
         updatedAt: input.updatedAt,
+        eventDate: input.eventDate,
+        eventFuzzyDate: input.eventFuzzyDate,
+        toldDate: input.toldDate,
+        source: input.source,
+        starred: input.starred,
+        idempotencyKey,
         category: input.category,
         tags: input.tags,
         summary: input.summary,
@@ -235,5 +278,31 @@ export class LocalContentRepository implements ContentRepository {
       if (isEnoent(err)) return null;
       throw err;
     }
+  }
+
+  async getProfile(): Promise<SiteProfile> {
+    const filePath = this.resolveSafePath(...PROFILE_REPO_PATH.split("/"));
+    try {
+      const raw = await fs.readFile(filePath, "utf8");
+      return normalizeSiteProfile(JSON.parse(raw));
+    } catch (err) {
+      if (isEnoent(err)) return structuredClone(DEFAULT_SITE_PROFILE);
+      return structuredClone(DEFAULT_SITE_PROFILE);
+    }
+  }
+
+  async saveProfile(profile: SiteProfile): Promise<SiteProfile> {
+    const normalized = normalizeSiteProfile({
+      ...profile,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    });
+    const filePath = this.resolveSafePath(...PROFILE_REPO_PATH.split("/"));
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(
+      filePath,
+      `${JSON.stringify(normalized, null, 2)}\n`,
+      "utf8",
+    );
+    return normalized;
   }
 }

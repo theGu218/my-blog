@@ -12,33 +12,55 @@ export {
   buildSafeImageRelativePath,
   estimateReadingMinutes,
   getMimeTypeFromPath,
+  getPostTimelineInfo,
+  matchOnThisDay,
+  normalizePathPrefix,
   normalizeSlug,
   parseMarkdownPost,
   serializeMarkdownPost,
   sortPostSummaries,
+  type PostTimelineInfo,
 } from "./markdown.ts";
+export { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
+export { filterAndRankPosts } from "./search.ts";
 export {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
   type ImageVisibility,
   type Post,
   type PostFrontmatter,
   type PostSummary,
   type PostVisibility,
+  type ProfileInterestItem,
+  type ProfileLink,
+  type ProfileSection,
   type SaveImageInput,
   type SaveImageResult,
   type SavePostInput,
+  type SearchMatchField,
+  type SearchPostHit,
+  type SearchPostsOptions,
+  type SiteProfile,
   type StoredImage,
 } from "./types.ts";
+
+export interface ContentRepositoryOptions {
+  /** 可选子目录前缀（例如 MCP 沙盒隔离模式传 "sandbox-mcp-test"） */
+  pathPrefix?: string;
+}
 
 /**
  * 根据环境变量返回当前使用的内容存储仓库：
  * - CONTENT_STORAGE_MODE=github -> 读取/写入 GitHub 私有内容仓库
  * - 其他（默认 local）-> 读取/写入本地 local-content 测试目录
  */
-export function getContentRepository(): ContentRepository {
+export function getContentRepository(
+  options?: ContentRepositoryOptions,
+): ContentRepository {
   const mode = (process.env.CONTENT_STORAGE_MODE ?? "local").trim().toLowerCase();
+  const pathPrefix = options?.pathPrefix;
 
   if (mode === "github") {
     return new GitHubContentRepository({
@@ -46,10 +68,11 @@ export function getContentRepository(): ContentRepository {
       repo: process.env.GITHUB_CONTENT_REPO ?? "",
       token: process.env.GITHUB_TOKEN ?? "",
       branch: process.env.GITHUB_CONTENT_BRANCH || undefined,
+      pathPrefix,
     });
   }
 
   const localDir =
     process.env.LOCAL_CONTENT_DIR || path.join(process.cwd(), "local-content");
-  return new LocalContentRepository(localDir);
+  return new LocalContentRepository(localDir, pathPrefix);
 }

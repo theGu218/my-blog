@@ -3,14 +3,18 @@ import {
   assertValidSlug,
   buildSafeImageRelativePath,
   getMimeTypeFromPath,
+  normalizePathPrefix,
   parseMarkdownPost,
   serializeMarkdownPost,
   sortPostSummaries,
 } from "./markdown.ts";
+import { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
 import { SlugConflictError, type ContentRepository } from "./repository.ts";
+import { filterAndRankPosts } from "./search.ts";
 import {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
   type ImageVisibility,
   type Post,
@@ -19,6 +23,9 @@ import {
   type SaveImageInput,
   type SaveImageResult,
   type SavePostInput,
+  type SearchPostHit,
+  type SearchPostsOptions,
+  type SiteProfile,
   type StoredImage,
 } from "./types.ts";
 
@@ -27,6 +34,8 @@ export interface GitHubStoreConfig {
   repo: string;
   token: string;
   branch?: string;
+  /** 可选仓库子目录前缀（用于沙盒隔离，如 "sandbox-mcp-test"） */
+  pathPrefix?: string;
   apiBaseUrl?: string;
   fetchImpl?: typeof fetch;
 }
@@ -75,7 +84,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 /**
- * GitHub 私有仓库存储实现：通过 GitHub REST API 直接读写 .md 与图片文件。
+ * GitHub 私有仓库存储实现：通过 GitHub REST API 直接读写 .md、图片与主页配置。
  * 无需数据库，永不休眠，每一次增删改都会自动留存 Git 提交历史。
  */
 export class GitHubContentRepository implements ContentRepository {
@@ -83,6 +92,7 @@ export class GitHubContentRepository implements ContentRepository {
   private readonly repo: string;
   private readonly token: string;
   private readonly branch?: string;
+  private readonly pathPrefix: string;
   private readonly apiBaseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
@@ -96,11 +106,18 @@ export class GitHubContentRepository implements ContentRepository {
     this.repo = config.repo;
     this.token = config.token;
     this.branch = config.branch;
+    this.pathPrefix = normalizePathPrefix(config.pathPrefix);
     this.apiBaseUrl = (config.apiBaseUrl ?? "https://api.github.com").replace(
       /\/+$/,
       "",
     );
     this.fetchImpl = config.fetchImpl ?? fetch;
+  }
+
+  private withPrefix(relativeRepoPath: string): string {
+    return this.pathPrefix
+      ? `${this.pathPrefix}/${relativeRepoPath}`
+      : relativeRepoPath;
   }
 
   private get headers(): Record<string, string> {
@@ -223,15 +240,17 @@ export class GitHubContentRepository implements ContentRepository {
 
   private postRepoPath(slug: string, visibility: PostVisibility): string {
     const validSlug = assertValidSlug(slug);
-    return `${VISIBILITY_DIR_MAP[visibility]}/${validSlug}.md`;
+    return this.withPrefix(`${VISIBILITY_DIR_MAP[visibility]}/${validSlug}.md`);
   }
 
-  async listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]> {
-    const results: PostSummary[] = [];
+  async listPostsWithContent(
+    visibilities: readonly PostVisibility[],
+  ): Promise<Post[]> {
+    const results: Post[] = [];
     const uniqueVisibilities = [...new Set(visibilities)];
 
     for (const visibility of uniqueVisibilities) {
-      const dirPath = VISIBILITY_DIR_MAP[visibility];
+      const dirPath = this.withPrefix(VISIBILITY_DIR_MAP[visibility]);
       const res = await this.request(this.contentsUrl(dirPath));
       if (res.status === 404) continue;
       if (!res.ok) {
@@ -255,22 +274,32 @@ export class GitHubContentRepository implements ContentRepository {
         const slug = file.name.slice(0, -3);
         const fileData = await this.readFileItem(file.path);
         if (!fileData) return null;
-        const post = parseMarkdownPost(
+        return parseMarkdownPost(
           fileData.buffer.toString("utf8"),
           slug,
           visibility,
         );
-        const { content: _content, ...summary } = post;
-        void _content;
-        return summary;
       });
 
-      for (const summary of loaded) {
-        if (summary) results.push(summary);
+      for (const post of loaded) {
+        if (post) results.push(post);
       }
     }
 
     return sortPostSummaries(results);
+  }
+
+  async listPosts(visibilities: readonly PostVisibility[]): Promise<PostSummary[]> {
+    const full = await this.listPostsWithContent(visibilities);
+    return full.map(({ content: _content, ...summary }) => {
+      void _content;
+      return summary;
+    });
+  }
+
+  async searchPosts(options: SearchPostsOptions): Promise<SearchPostHit[]> {
+    const full = await this.listPostsWithContent(options.visibilities);
+    return filterAndRankPosts(full, options);
   }
 
   async getPost(
@@ -302,6 +331,18 @@ export class GitHubContentRepository implements ContentRepository {
       ? assertValidSlug(input.previousSlug)
       : undefined;
     const prevVisibility = input.previousVisibility;
+    const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+
+    // 幂等校验：新建请求若携带相同的 idempotencyKey，直接返回已保存的文章
+    if (idempotencyKey && !prevSlug) {
+      const existingAll = await this.listPostsWithContent(ALL_POST_VISIBILITIES);
+      const duplicate = existingAll.find(
+        (p) => p.idempotencyKey === idempotencyKey,
+      );
+      if (duplicate) {
+        return duplicate;
+      }
+    }
 
     const isMoving =
       Boolean(prevSlug && prevVisibility) &&
@@ -313,6 +354,10 @@ export class GitHubContentRepository implements ContentRepository {
       const repoPath = this.postRepoPath(targetSlug, vis);
       const sha = await this.readFileSha(repoPath);
       if (!sha) continue;
+
+      if (input.createOnly) {
+        throw new SlugConflictError(targetSlug, vis);
+      }
 
       if (vis === targetVisibility) {
         targetExistingSha = sha;
@@ -335,6 +380,12 @@ export class GitHubContentRepository implements ContentRepository {
         title: input.title,
         date: input.date,
         updatedAt: input.updatedAt,
+        eventDate: input.eventDate,
+        eventFuzzyDate: input.eventFuzzyDate,
+        toldDate: input.toldDate,
+        source: input.source,
+        starred: input.starred,
+        idempotencyKey,
         category: input.category,
         tags: input.tags,
         summary: input.summary,
@@ -373,7 +424,9 @@ export class GitHubContentRepository implements ContentRepository {
       input.fileName,
       input.datePrefix,
     );
-    const repoPath = `${IMAGE_DIR_MAP[input.visibility]}/${relativePath}`;
+    const repoPath = this.withPrefix(
+      `${IMAGE_DIR_MAP[input.visibility]}/${relativePath}`,
+    );
 
     await this.putFile(
       repoPath,
@@ -394,7 +447,9 @@ export class GitHubContentRepository implements ContentRepository {
     relativePath: string,
   ): Promise<StoredImage | null> {
     const validRelPath = assertValidImageRelativePath(relativePath);
-    const repoPath = `${IMAGE_DIR_MAP[visibility]}/${validRelPath}`;
+    const repoPath = this.withPrefix(
+      `${IMAGE_DIR_MAP[visibility]}/${validRelPath}`,
+    );
     const fileData = await this.readFileItem(repoPath);
     if (!fileData) return null;
 
@@ -404,5 +459,30 @@ export class GitHubContentRepository implements ContentRepository {
       mimeType: getMimeTypeFromPath(validRelPath),
       data: fileData.buffer,
     };
+  }
+
+  async getProfile(): Promise<SiteProfile> {
+    const repoPath = this.withPrefix(PROFILE_REPO_PATH);
+    const fileData = await this.readFileItem(repoPath);
+    if (!fileData) return structuredClone(DEFAULT_SITE_PROFILE);
+    try {
+      return normalizeSiteProfile(JSON.parse(fileData.buffer.toString("utf8")));
+    } catch {
+      return structuredClone(DEFAULT_SITE_PROFILE);
+    }
+  }
+
+  async saveProfile(profile: SiteProfile): Promise<SiteProfile> {
+    const normalized = normalizeSiteProfile({
+      ...profile,
+      updatedAt: new Date().toISOString().slice(0, 10),
+    });
+    const repoPath = this.withPrefix(PROFILE_REPO_PATH);
+    await this.putFile(
+      repoPath,
+      Buffer.from(`${JSON.stringify(normalized, null, 2)}\n`, "utf8"),
+      `更新个人主页配置：${normalized.siteTitle}`,
+    );
+    return normalized;
   }
 }
