@@ -60,7 +60,10 @@ export function getContentRepository(
   options?: ContentRepositoryOptions,
 ): ContentRepository {
   const mode = (process.env.CONTENT_STORAGE_MODE ?? "local").trim().toLowerCase();
-  const pathPrefix = options?.pathPrefix;
+  const pathPrefix =
+    options?.pathPrefix !== undefined
+      ? options.pathPrefix
+      : process.env.CONTENT_PATH_PREFIX || undefined;
 
   if (mode === "github") {
     return new GitHubContentRepository({

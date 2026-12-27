@@ -96,12 +96,17 @@ export async function getViewerContext(): Promise<{
 }
 
 /**
- * 根据配置或当前请求推算站点基准地址（用于拼接 OAuth 回调地址）。
+ * 根据配置或当前请求推算站点基准地址（用于拼接 OAuth 回调地址与元数据）。
+ * 在 Vercel Preview 预览部署中优先使用当前请求的实际预览域名，避免串到正式域名。
  */
 export function resolveSiteOrigin(requestUrl: string): string {
+  const reqOrigin = new URL(requestUrl).origin;
+  if (process.env.VERCEL_ENV === "preview") {
+    return reqOrigin;
+  }
   const configured = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
   if (configured && /^https?:\/\//i.test(configured)) {
     return configured.replace(/\/+$/, "");
   }
-  return new URL(requestUrl).origin;
+  return reqOrigin;
 }
