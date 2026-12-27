@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveSiteOrigin } from "@/lib/auth/server";
-import { getContentRepository, normalizePathPrefix } from "@/lib/content";
+import { getContentRepository } from "@/lib/content";
+import { getMcpSandboxPrefix } from "@/lib/mcp/config";
 import { handleMcpJsonRpc, type JsonRpcRequest } from "@/lib/mcp/server";
 import {
   DEFAULT_MCP_SCOPE,
@@ -111,9 +112,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const rawPrefix =
-    process.env.MCP_CONTENT_PREFIX ?? process.env.CONTENT_PATH_PREFIX ?? "";
-  const sandboxPrefix = normalizePathPrefix(rawPrefix) || undefined;
+  const sandboxPrefix = getMcpSandboxPrefix();
   const repo = getContentRepository({ pathPrefix: sandboxPrefix });
 
   const ctx = {

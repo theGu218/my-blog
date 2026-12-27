@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { getOwnerSession } from "@/lib/auth/server";
 import { DEFAULT_SITE_PROFILE, getContentRepository } from "@/lib/content";
+import { getMcpSandboxPrefix } from "@/lib/mcp/config";
 import {
   DEFAULT_MCP_SCOPE,
   getOAuthSigningSecret,
@@ -72,11 +73,7 @@ export default async function OAuthAuthorizePage({
     // 回退默认站点名
   }
 
-  const sandboxPrefix = (
-    process.env.MCP_CONTENT_PREFIX ||
-    process.env.CONTENT_PATH_PREFIX ||
-    ""
-  ).trim();
+  const sandboxPrefix = getMcpSandboxPrefix() ?? "";
 
   // 尚未登录为站长：先走现有 GitHub 一键登录并自动回到本授权页
   if (!session) {
