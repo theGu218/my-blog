@@ -93,6 +93,14 @@ export function PostEditor({
     initialPost?.tags.join(", ") ?? "",
   );
   const [summary, setSummary] = useState(initialPost?.summary ?? "");
+  const [eventDate, setEventDate] = useState(initialPost?.eventDate ?? "");
+  const [eventFuzzyDate, setEventFuzzyDate] = useState(
+    initialPost?.eventFuzzyDate ?? "",
+  );
+  const [toldDate, setToldDate] = useState(initialPost?.toldDate ?? "");
+  const initialSource = initialPost?.source;
+  const initialIdempotencyKey = initialPost?.idempotencyKey;
+  const [starred, setStarred] = useState(Boolean(initialPost?.starred));
   const [visibility, setVisibility] = useState<PostVisibility>(
     initialPost?.visibility ?? "private",
   );
@@ -193,6 +201,12 @@ export function PostEditor({
           category: category.trim() || "随笔",
           tags: tagsInput,
           summary: summary.trim(),
+          eventDate: eventDate.trim() || undefined,
+          eventFuzzyDate: eventFuzzyDate.trim() || undefined,
+          toldDate: toldDate.trim() || undefined,
+          starred,
+          source: initialSource,
+          idempotencyKey: initialIdempotencyKey,
           visibility,
           content,
           previousSlug: savedOrigin?.slug,
@@ -252,6 +266,12 @@ export function PostEditor({
     category,
     tagsInput,
     summary,
+    eventDate,
+    eventFuzzyDate,
+    toldDate,
+    starred,
+    initialSource,
+    initialIdempotencyKey,
     visibility,
     content,
     savedOrigin,
@@ -591,6 +611,70 @@ export function PostEditor({
             className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
           />
         </label>
+
+        {/* 可选档案时间与珍藏设置 */}
+        <details
+          open={Boolean(eventDate || eventFuzzyDate || toldDate || starred)}
+          className="border-t border-border/60 pt-2.5 text-xs"
+        >
+          <summary className="cursor-pointer select-none text-muted hover:text-foreground">
+            记忆时间与珍藏标记（可选 · 用于区分事件发生日与讲述日）
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="space-y-1">
+              <span className="text-muted">事件确切日期（若知道具体哪一天）</span>
+              <input
+                type="date"
+                value={eventDate}
+                onChange={(e) => {
+                  setEventDate(e.target.value);
+                  setDirty(true);
+                }}
+                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-muted">模糊发生时间（如 2026 年某个下午）</span>
+              <input
+                type="text"
+                value={eventFuzzyDate}
+                onChange={(e) => {
+                  setEventFuzzyDate(e.target.value);
+                  setDirty(true);
+                }}
+                placeholder="只记得大致时段时填写，无需造假日期"
+                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-muted">讲述 / 回忆日期</span>
+              <input
+                type="date"
+                value={toldDate}
+                onChange={(e) => {
+                  setToldDate(e.target.value);
+                  setDirty(true);
+                }}
+                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+              />
+            </label>
+
+            <label className="flex items-center gap-2 self-end pb-1.5 cursor-pointer text-foreground">
+              <input
+                type="checkbox"
+                checked={starred}
+                onChange={(e) => {
+                  setStarred(e.target.checked);
+                  setDirty(true);
+                }}
+                className="accent-accent"
+              />
+              <span>★ 标记为特别珍藏</span>
+            </label>
+          </div>
+        </details>
       </div>
 
       {/* 写作工具栏 + 视图切换 */}

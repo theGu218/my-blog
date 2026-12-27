@@ -72,6 +72,27 @@ export async function POST(request: Request) {
 
   const summary = typeof body.summary === "string" ? body.summary.trim() : "";
   const content = typeof body.content === "string" ? body.content : "";
+  const eventDate =
+    typeof body.eventDate === "string" && body.eventDate.trim()
+      ? body.eventDate.trim()
+      : undefined;
+  const eventFuzzyDate =
+    typeof body.eventFuzzyDate === "string" && body.eventFuzzyDate.trim()
+      ? body.eventFuzzyDate.trim()
+      : undefined;
+  const toldDate =
+    typeof body.toldDate === "string" && body.toldDate.trim()
+      ? body.toldDate.trim()
+      : undefined;
+  const source =
+    typeof body.source === "string" && body.source.trim()
+      ? body.source.trim()
+      : undefined;
+  const starred = body.starred === true ? true : undefined;
+  const idempotencyKey =
+    typeof body.idempotencyKey === "string" && body.idempotencyKey.trim()
+      ? body.idempotencyKey.trim()
+      : undefined;
 
   const tags: string[] = Array.isArray(body.tags)
     ? body.tags
@@ -118,6 +139,12 @@ export async function POST(request: Request) {
       title,
       date,
       updatedAt: isEditingExisting ? todayIsoDate() : undefined,
+      eventDate,
+      eventFuzzyDate,
+      toldDate,
+      source,
+      starred,
+      idempotencyKey,
       category,
       tags,
       summary,

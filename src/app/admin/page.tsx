@@ -3,8 +3,11 @@ import Link from "next/link";
 import { Lock, LogOut, PenLine } from "lucide-react";
 import { AdminPostActions } from "@/components/AdminPostActions";
 import { getAuthConfigStatus, getOwnerSession } from "@/lib/auth/server";
-import { getContentRepository } from "@/lib/content";
-import { siteConfig } from "@/lib/site";
+import {
+  DEFAULT_SITE_PROFILE,
+  getContentRepository,
+  getPostTimelineInfo,
+} from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +54,15 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   const errorKey = firstParam(sp.error);
   const errorMessage = errorKey ? ERROR_MESSAGES[errorKey] : undefined;
 
+  const repo = getContentRepository();
+  let siteTitle = DEFAULT_SITE_PROFILE.siteTitle;
+  try {
+    const profile = await repo.getProfile();
+    siteTitle = profile.siteTitle || siteTitle;
+  } catch {
+    // 回退默认标题
+  }
+
   // 未登录状态：仅显示极简 GitHub 一键登录卡片
   if (!session) {
     const configStatus = getAuthConfigStatus();
@@ -63,7 +75,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               <Lock className="h-4 w-4" aria-hidden="true" />
             </div>
             <h1 className="font-serif text-xl font-semibold text-foreground">
-              {siteConfig.title} · 主人入口
+              {siteTitle} · 主人入口
             </h1>
             <p className="text-xs leading-6 text-muted">
               仅限站长本人的 GitHub 账号验证进入，访客无需登录即可浏览公开札记。
@@ -119,7 +131,6 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
   }
 
   // 已登录状态：主人工作台与全量文章管理列表
-  const repo = getContentRepository();
   const allPosts = await repo.listPosts(["public", "private", "draft"]);
   const filter = firstParam(sp.filter);
   const visiblePosts =
@@ -208,6 +219,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <ul className="divide-y divide-border/70 border-y border-border/70">
           {visiblePosts.map((post) => {
             const badge = VISIBILITY_BADGE[post.visibility];
+            const timeline = getPostTimelineInfo(post);
             return (
               <li
                 key={`${post.visibility}-${post.slug}`}
@@ -226,9 +238,21 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                     >
                       {post.title}
                     </Link>
+                    {post.starred && (
+                      <span className="text-xs text-amber-600 dark:text-amber-400">
+                        ★
+                      </span>
+                    )}
+                    {post.source === "chatgpt" && (
+                      <span className="rounded border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted">
+                        ChatGPT
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-muted">
-                    <span className="font-mono">{post.date || "未标日期"}</span>
+                    <span className={timeline.isFuzzy ? "italic text-accent" : "font-mono"}>
+                      {timeline.displayDate}
+                    </span>
                     <span className="mx-2">·</span>
                     <span>{post.category}</span>
                     <span className="mx-2">·</span>

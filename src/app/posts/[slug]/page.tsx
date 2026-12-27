@@ -4,7 +4,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, PenLine } from "lucide-react";
 import { ArticleToc } from "@/components/ArticleToc";
 import { getViewerContext } from "@/lib/auth/server";
-import { assertValidSlug, getContentRepository } from "@/lib/content";
+import {
+  assertValidSlug,
+  getContentRepository,
+  getPostTimelineInfo,
+} from "@/lib/content";
 import { renderMarkdown } from "@/lib/markdown-render";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +54,7 @@ export default async function PostPage({ params }: PostPageProps) {
   if (!post) notFound();
 
   const { html, toc } = renderMarkdown(post.content);
+  const timeline = getPostTimelineInfo(post);
 
   return (
     <article className="relative">
@@ -57,16 +62,23 @@ export default async function PostPage({ params }: PostPageProps) {
       <header className="mb-10 space-y-4 border-b border-border/80 pb-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            {post.date && (
-              <time dateTime={post.date} className="font-mono">
-                {post.date}
-              </time>
+            <span
+              className={
+                timeline.isFuzzy
+                  ? "italic font-medium text-accent"
+                  : "font-mono"
+              }
+            >
+              {timeline.displayDate}
+            </span>
+            {timeline.subDateLabel && (
+              <span className="opacity-80">({timeline.subDateLabel})</span>
             )}
             {post.updatedAt && post.updatedAt !== post.date && (
               <span className="font-mono">更新于 {post.updatedAt}</span>
             )}
             <Link
-              href={`/archive?category=${encodeURIComponent(post.category)}`}
+              href={`/?category=${encodeURIComponent(post.category)}`}
               className="transition-colors hover:text-accent"
             >
               {post.category}
@@ -75,6 +87,16 @@ export default async function PostPage({ params }: PostPageProps) {
             {isOwner && post.visibility !== "public" && (
               <span className="rounded border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[11px] leading-none text-accent">
                 {post.visibility === "private" ? "仅自己可见" : "草稿"}
+              </span>
+            )}
+            {isOwner && post.source === "chatgpt" && (
+              <span className="rounded border border-border bg-surface px-1.5 py-0.5 text-[11px] leading-none text-muted">
+                来自 ChatGPT
+              </span>
+            )}
+            {isOwner && post.starred && (
+              <span className="text-amber-600 dark:text-amber-400">
+                ★ 珍藏
               </span>
             )}
           </div>
@@ -99,7 +121,7 @@ export default async function PostPage({ params }: PostPageProps) {
             {post.tags.map((tag) => (
               <Link
                 key={tag}
-                href={`/archive?tag=${encodeURIComponent(tag)}`}
+                href={`/?tag=${encodeURIComponent(tag)}`}
                 className="text-xs text-muted transition-colors hover:text-accent"
               >
                 #{tag}
@@ -125,13 +147,13 @@ export default async function PostPage({ params }: PostPageProps) {
           className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          返回文章列表
+          返回双栏书房
         </Link>
         <Link
-          href="/archive"
+          href="/about"
           className="transition-colors hover:text-accent"
         >
-          浏览全部归档 →
+          查看个人主页 →
         </Link>
       </footer>
     </article>

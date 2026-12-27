@@ -2,16 +2,29 @@ import type { Metadata } from "next";
 import "katex/dist/katex.min.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
-import { siteConfig } from "@/lib/site";
+import { DEFAULT_SITE_PROFILE, getContentRepository } from "@/lib/content";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: {
-    default: siteConfig.title,
-    template: `%s · ${siteConfig.title}`,
-  },
-  description: siteConfig.description,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let siteTitle = DEFAULT_SITE_PROFILE.siteTitle;
+  let description = DEFAULT_SITE_PROFILE.tagline;
+
+  try {
+    const profile = await getContentRepository().getProfile();
+    siteTitle = profile.siteTitle || siteTitle;
+    description = profile.tagline || profile.bio || description;
+  } catch {
+    // 静态回退或网络异常时优雅使用默认标题
+  }
+
+  return {
+    title: {
+      default: siteTitle,
+      template: `%s · ${siteTitle}`,
+    },
+    description,
+  };
+}
 
 /**
  * 首次渲染前同步读取用户保存的明暗主题，防止刷新页面时闪白/闪黑。
@@ -39,7 +52,7 @@ export default function RootLayout({
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground transition-colors duration-200">
         <Header />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-6 pt-12 has-[.editor-wide]:max-w-6xl">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-6 pt-10 has-[.study-wide]:max-w-5xl has-[.editor-wide]:max-w-6xl">
           {children}
         </main>
         <Footer />

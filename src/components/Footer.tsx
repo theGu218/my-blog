@@ -11,7 +11,7 @@ export async function Footer() {
 
   return (
     <footer className="mt-20 border-t border-border/80">
-      <div className="mx-auto flex w-full max-w-3xl items-center justify-end gap-4 px-6 py-6 text-xs text-muted">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-end gap-4 px-6 py-6 text-xs text-muted">
         {isVisitorPreview && <ViewModeSwitch isVisitorPreview compact />}
         <Link
           href="/admin"
