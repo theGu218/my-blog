@@ -75,10 +75,10 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label="切换白天或黑夜模式"
       title="切换白天 / 黑夜模式"
-      className="inline-flex h-7 w-7 items-center justify-center rounded-[2px] border border-border text-muted transition-colors hover:border-line-strong hover:text-foreground cursor-pointer"
+      className="inline-flex h-7 w-7 items-center justify-center text-muted transition-colors hover:text-foreground cursor-pointer"
     >
-      <Sun className="hidden h-3.5 w-3.5 dark:block" aria-hidden="true" />
-      <Moon className="block h-3.5 w-3.5 dark:hidden" aria-hidden="true" />
+      <Sun className="hidden h-4 w-4 dark:block" aria-hidden="true" />
+      <Moon className="block h-4 w-4 dark:hidden" aria-hidden="true" />
     </button>
   );
 }

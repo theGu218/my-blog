@@ -55,13 +55,13 @@ export function ViewModeSwitch({
     <div
       role="group"
       aria-label="切换浏览视角"
-      className="inline-flex items-center rounded-[2px] border border-border text-xs"
+      className="inline-flex items-center gap-1.5 text-xs"
     >
       <button
         type="button"
         disabled={switching}
         onClick={() => void switchTo("owner")}
-        className={`inline-flex items-center gap-1.5 px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
           !isVisitorPreview
             ? "font-medium text-foreground"
             : "text-ink-muted hover:text-foreground"
@@ -75,12 +75,14 @@ export function ViewModeSwitch({
         )}
         主人
       </button>
-      <span className="h-3 w-px bg-border" aria-hidden="true" />
+      <span className="text-ink-muted/60 select-none" aria-hidden="true">
+        /
+      </span>
       <button
         type="button"
         disabled={switching}
         onClick={() => void switchTo("visitor")}
-        className={`inline-flex items-center gap-1.5 px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
           isVisitorPreview
             ? "font-medium text-foreground"
             : "text-ink-muted hover:text-foreground"

@@ -58,9 +58,9 @@ export async function Header() {
               </Link>
               <Link
                 href="/admin/editor"
-                className="hidden items-center gap-1 rounded-[2px] border border-border px-2 py-0.5 text-xs text-accent transition-colors hover:border-accent sm:inline-flex"
+                className="hidden items-center gap-1 text-xs text-accent transition-opacity hover:opacity-75 sm:inline-flex"
               >
-                <PenLine className="h-3 w-3" aria-hidden="true" />
+                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
                 写文章
               </Link>
             </>
