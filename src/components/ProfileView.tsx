@@ -70,6 +70,7 @@ export function ProfileView({
     "avatar" | "banner" | "photo" | null
   >(null);
   const [lightboxPhoto, setLightboxPhoto] = useState<ProfilePhoto | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -221,8 +222,20 @@ export function ProfileView({
   const addLink = () => {
     setDraft((prev) => ({
       ...prev,
-      links: [...prev.links, { label: "", url: "https://", handle: "" }],
+      links: [...prev.links, { label: "", url: "", handle: "" }],
     }));
+  };
+
+  const copyContact = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((curr) => (curr === key ? null : curr));
+      }, 1800);
+    } catch {
+      // 浏览器不支持剪贴板时静默忽略
+    }
   };
 
   const removeLink = (idx: number) => {
@@ -637,39 +650,44 @@ export function ProfileView({
             )}
           </div>
 
-          {/* 社交外链编辑 */}
+          {/* 社交外链与联系方式编辑 */}
           <div className="space-y-3 border-t border-border pt-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-foreground">
-                外部社交链接
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-medium text-foreground">
+                  外部链接与联系方式
+                </span>
+                <p className="mt-0.5 text-xs text-muted">
+                  支持网址（https://...）、邮箱（直接填 xxx@xx.com 即可），或留空网址只填右侧 QQ / 微信号（前台点击可一键复制）。
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={addLink}
                 className="inline-flex items-center gap-1 text-xs text-accent hover:underline cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                新增链接
+                新增一项
               </button>
             </div>
             <div className="space-y-2">
               {draft.links.map((link, idx) => (
                 <div
                   key={idx}
-                  className="grid grid-cols-1 gap-2 sm:grid-cols-[110px_1fr_130px_32px]"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-[110px_1fr_160px_32px]"
                 >
                   <input
                     type="text"
                     value={link.label}
                     onChange={(e) => updateLink(idx, { label: e.target.value })}
-                    placeholder="平台名"
+                    placeholder="名称（如 QQ/邮箱）"
                     className="rounded-[2px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-line-strong focus:outline-none"
                   />
                   <input
-                    type="url"
-                    value={link.url}
+                    type="text"
+                    value={link.url ?? ""}
                     onChange={(e) => updateLink(idx, { url: e.target.value })}
-                    placeholder="https://... 或 mailto:..."
+                    placeholder="网址或邮箱（QQ/微信可留空）"
                     className="rounded-[2px] border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-line-strong focus:outline-none"
                   />
                   <input
@@ -678,13 +696,13 @@ export function ProfileView({
                     onChange={(e) =>
                       updateLink(idx, { handle: e.target.value })
                     }
-                    placeholder="备注（可选）"
+                    placeholder="QQ号 / 账号 / 备注"
                     className="rounded-[2px] border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-line-strong focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => removeLink(idx)}
-                    aria-label="删除此链接"
+                    aria-label="删除此项"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-border text-muted hover:border-accent hover:text-accent cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -857,25 +875,50 @@ export function ProfileView({
           </div>
 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs text-foreground">
-            {profile.links.map((link, idx) => (
-              <a
-                key={`${link.label}-${idx}`}
-                href={link.url}
-                target={link.url.startsWith("mailto:") ? undefined : "_blank"}
-                rel={
-                  link.url.startsWith("mailto:")
-                    ? undefined
-                    : "noopener noreferrer"
-                }
-                title={link.handle || link.label}
-                className="qs-ext-link inline-flex items-center gap-1 border-b border-line-strong pb-0.5 transition-colors hover:border-accent hover:text-accent"
-              >
-                <span>{link.label}</span>
-                <span className="qs-ext-arrow" aria-hidden="true">
-                  ↗
-                </span>
-              </a>
-            ))}
+            {profile.links.map((link, idx) => {
+              const key = `${link.label}-${idx}`;
+              if (link.url) {
+                const isMail = link.url.startsWith("mailto:");
+                return (
+                  <a
+                    key={key}
+                    href={link.url}
+                    target={isMail ? undefined : "_blank"}
+                    rel={isMail ? undefined : "noopener noreferrer"}
+                    title={link.handle || link.url}
+                    className="qs-ext-link inline-flex items-center gap-1 border-b border-line-strong pb-0.5 transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <span>
+                      {isMail && link.handle
+                        ? `${link.label} ${link.handle}`
+                        : link.label}
+                    </span>
+                    <span className="qs-ext-arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                  </a>
+                );
+              }
+              if (link.handle) {
+                const isCopied = copiedKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => void copyContact(key, link.handle ?? "")}
+                    title="点击复制"
+                    className="inline-flex items-center gap-1.5 border-b border-dashed border-line-strong pb-0.5 text-foreground transition-colors hover:border-accent hover:text-accent cursor-pointer"
+                  >
+                    <span>{link.label}</span>
+                    <span className="text-muted">{link.handle}</span>
+                    {isCopied && (
+                      <span className="text-accent">已复制</span>
+                    )}
+                  </button>
+                );
+              }
+              return null;
+            })}
             <Link
               href="/projects"
               className="qs-ext-link inline-flex items-center gap-1 border-b border-accent pb-0.5 text-accent"

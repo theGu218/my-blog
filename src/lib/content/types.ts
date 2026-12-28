@@ -141,7 +141,9 @@ export interface StoredImage {
 
 export interface ProfileLink {
   label: string;
-  url: string;
+  /** 外部网址或 mailto: 邮箱链接；纯文本联系方式（如 QQ / 微信）可留空 */
+  url?: string;
+  /** 账号、QQ号、邮箱文本或简短备注 */
   handle?: string;
 }
 

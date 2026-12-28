@@ -407,7 +407,12 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
       heroTitle: "保持好奇，持续探索",
       avatarUrl: "javascript:evil()",
       bannerUrl: "../../images/private/secret.png",
-      links: [{ label: "危险", url: "javascript:alert(1)" }],
+      links: [
+        { label: "危险", url: "javascript:alert(1)" },
+        { label: "邮箱", url: "guchen@example.com" },
+        { label: "QQ", url: "", handle: "123456789" },
+        { label: "微信", url: "guchen_wx" },
+      ],
       photos: [
         {
           id: "p1",
@@ -446,7 +451,11 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
     assert.equal(cleaned.heroTitle, "保持好奇，持续探索");
     assert.equal(cleaned.avatarUrl, undefined);
     assert.equal(cleaned.bannerUrl, undefined);
-    assert.deepEqual(cleaned.links, []);
+    assert.deepEqual(cleaned.links, [
+      { label: "邮箱", url: "mailto:guchen@example.com", handle: "guchen@example.com" },
+      { label: "QQ", handle: "123456789" },
+      { label: "微信", handle: "guchen_wx" },
+    ]);
     assert.equal(cleaned.photos?.length, 1);
     assert.equal(cleaned.photos?.[0]?.caption, "海边落日");
     assert.equal(cleaned.projects?.length, 1);

@@ -38,12 +38,18 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
   projects: [],
 };
 
+const BARE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ANY_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+
 function sanitizeExternalUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const trimmed = raw.trim();
   if (!trimmed) return "";
   if (/^(https?:\/\/|mailto:)/i.test(trimmed)) {
     return trimmed.slice(0, 500);
+  }
+  if (BARE_EMAIL_RE.test(trimmed)) {
+    return `mailto:${trimmed.slice(0, 490)}`;
   }
   return "";
 }
@@ -102,12 +108,31 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
           if (!item || typeof item !== "object") return null;
           const rec = item as Record<string, unknown>;
           const label = sanitizeText(rec.label, 40);
-          const url = sanitizeExternalUrl(rec.url);
-          const handle = sanitizeText(rec.handle, 60);
-          if (!label || !url) return null;
+          if (!label) return null;
+
+          const rawUrlText = sanitizeText(rec.url, 500);
+          const url = sanitizeExternalUrl(rawUrlText);
+          let handle = sanitizeText(rec.handle, 80);
+
+          // 若用户直接填了裸邮箱，补齐可读的 handle 方便展示
+          if (BARE_EMAIL_RE.test(rawUrlText) && !handle) {
+            handle = rawUrlText.slice(0, 80);
+          }
+
+          // 若用户在网址栏直接填了 QQ 号 / 微信号等无协议纯文本（非危险协议），温柔回退到 handle 展示
+          if (
+            !url &&
+            rawUrlText &&
+            !ANY_SCHEME_RE.test(rawUrlText) &&
+            !handle
+          ) {
+            handle = rawUrlText.slice(0, 80);
+          }
+
+          if (!url && !handle) return null;
           return {
             label,
-            url,
+            ...(url ? { url } : {}),
             ...(handle ? { handle } : {}),
           };
         })
