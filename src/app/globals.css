@@ -1,44 +1,89 @@
 @import "tailwindcss";
 
-/* 手动切换白天 / 黑夜模式时使用 html.dark 类控制 */
-@custom-variant dark (&:where(.dark, .dark *));
+/* 手动切换白天 / 黑夜模式时使用 html.dark 或 [data-theme="dark"] 控制 */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
+/* ============================================================
+ * 《秋水记》Design Tokens
+ * 亮色：温润宣纸 | 暗色：深夜台灯书房
+ * ============================================================ */
 :root {
-  --background: #faf9f5;
-  --surface: #ffffff;
-  --surface-subtle: #f2f0e8;
-  --border: #e5e2d9;
-  --foreground: #1f1e1b;
-  --muted: #6b685f;
-  --accent: #3d5a52;
-  --code-bg: #f4f2eb;
-  --code-border: #e5e2d9;
+  /* 亮色模式：温润宣纸 */
+  --bg-paper: #F6F4EF;
+  --bg-subtle: #EDEAE2;
+  --bg-header: rgba(246, 244, 239, 0.86);
+
+  --ink-primary: #1C1B18;
+  --ink-secondary: #6E6A61;
+  --ink-muted: #9A958A;
+
+  --line: rgba(28, 27, 24, 0.12);
+  --line-strong: rgba(28, 27, 24, 0.28);
+
+  --accent: #A83B2E; /* 克制朱砂红，仅用于高亮、当前态与极少量点缀 */
+
+  /* 兼容既有语义变量（全面去白盒子卡片，统一落于宣纸底） */
+  --background: var(--bg-paper);
+  --surface: var(--bg-paper);
+  --surface-subtle: var(--bg-subtle);
+  --border: var(--line);
+  --foreground: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --code-bg: var(--bg-subtle);
+  --code-border: var(--line);
+
+  /* 字体分工 */
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 动效曲线与时长 */
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 240ms;
+  --dur-base: 600ms;
+  --dur-slow: 850ms;
 }
 
-.dark {
-  --background: #141413;
-  --surface: #1b1b19;
-  --surface-subtle: #232320;
-  --border: #2e2d29;
-  --foreground: #e8e6df;
-  --muted: #9a968a;
-  --accent: #7fa699;
-  --code-bg: #1b1b19;
-  --code-border: #2e2d29;
+[data-theme="dark"],
+html.dark {
+  /* 暗色模式：深夜台灯书房 */
+  --bg-paper: #141413;
+  --bg-subtle: #1D1D1B;
+  --bg-header: rgba(20, 20, 19, 0.86);
+
+  --ink-primary: #E8E5DD;
+  --ink-secondary: #9E998E;
+  --ink-muted: #6E6A61;
+
+  --line: rgba(232, 229, 221, 0.12);
+  --line-strong: rgba(232, 229, 221, 0.28);
+
+  --accent: #D46555;
+
+  --background: var(--bg-paper);
+  --surface: var(--bg-paper);
+  --surface-subtle: var(--bg-subtle);
+  --border: var(--line);
+  --foreground: var(--ink-primary);
+  --muted: var(--ink-secondary);
+  --code-bg: var(--bg-subtle);
+  --code-border: var(--line);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-subtle: var(--surface-subtle);
-  --color-border: var(--border);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
+  --color-background: var(--bg-paper);
+  --color-surface: var(--bg-paper);
+  --color-surface-subtle: var(--bg-subtle);
+  --color-border: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-foreground: var(--ink-primary);
+  --color-muted: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
 
-  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, ui-monospace, monospace;
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
 }
 
 html {
@@ -46,24 +91,195 @@ html {
   scroll-behavior: smooth;
 }
 
-html.dark {
+html.dark,
+html[data-theme="dark"] {
   color-scheme: dark;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
 }
 
 /* ============================================================
- * 文章正文排版（纸墨沉静风格）
+ * View Transitions 开灯 / 关灯式圆形扩散昼夜切换
+ * ============================================================ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* ============================================================
+ * 《秋水记》轻缓阻尼动效与交互骨架
+ * ============================================================ */
+.qs-hairline {
+  height: 1px;
+  width: 100%;
+  background-color: var(--line);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 750ms var(--ease-out-expo);
+}
+
+.qs-hairline.is-visible {
+  transform: scaleX(1);
+}
+
+.qs-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity var(--dur-base) var(--ease-out-expo),
+    transform var(--dur-base) var(--ease-out-expo);
+}
+
+.qs-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.qs-delay-1 {
+  transition-delay: 80ms;
+}
+
+.qs-delay-2 {
+  transition-delay: 160ms;
+}
+
+/* 文章 / 项目行 Hover：标题轻柔右移 6px + 右侧箭头浮现 + 底线加深 */
+.qs-row {
+  border-bottom: 1px solid var(--line);
+  transition: border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-row:hover {
+  border-bottom-color: var(--line-strong);
+}
+
+.qs-row-title {
+  transition:
+    transform var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-row:hover .qs-row-title {
+  transform: translateX(6px);
+}
+
+.qs-row-arrow {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out-expo),
+    transform var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-row:hover .qs-row-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* 外链箭头微动 */
+.qs-ext-link .qs-ext-arrow {
+  display: inline-block;
+  transition: transform var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-ext-link:hover .qs-ext-arrow {
+  transform: translate(2px, -2px);
+}
+
+/* 纸质相纸手账（融入宣纸体系：无弥散大阴影，极薄纸边 + 阻尼回正） */
+.qs-polaroid {
+  background-color: var(--bg-paper);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 2px 6px rgba(28, 27, 24, 0.05);
+  transition:
+    transform 420ms var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo);
+}
+
+html.dark .qs-polaroid,
+[data-theme="dark"] .qs-polaroid {
+  background-color: var(--bg-subtle);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.qs-polaroid:hover {
+  transform: rotate(0deg) translateY(-4px) !important;
+  border-color: var(--ink-secondary);
+  z-index: 5;
+}
+
+/* 暗色模式下静态横幅图柔和降亮 */
+html.dark .qs-banner-static,
+[data-theme="dark"] .qs-banner-static {
+  filter: brightness(0.82);
+}
+
+/* 搜索框透明底 + 底部 1px 细线 */
+.qs-search-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 2px 2px 0 0;
+  color: var(--ink-primary);
+  transition: border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-search-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.qs-search-input:focus {
+  outline: none;
+  border-bottom-color: var(--ink-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .qs-hairline {
+    transform: scaleX(1) !important;
+    transition: none !important;
+  }
+
+  .qs-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .qs-row,
+  .qs-row-title,
+  .qs-row-arrow,
+  .qs-ext-link .qs-ext-arrow,
+  .qs-polaroid {
+    transition: none !important;
+  }
+}
+
+/* ============================================================
+ * 文章正文排版（秋水记宣纸沉静风格）
  * ============================================================ */
 .prose-gewu {
-  color: var(--foreground);
-  font-size: 1rem;
-  line-height: 1.9;
+  color: var(--ink-primary);
+  font-size: 0.975rem;
+  line-height: 1.85;
   word-break: break-word;
 }
 
@@ -82,36 +298,36 @@ body {
   position: relative;
   font-family: var(--font-serif);
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--ink-primary);
   scroll-margin-top: 5.5rem;
 }
 
 .prose-gewu h2 {
-  margin-top: 2.2em;
-  margin-bottom: 0.75em;
-  padding-bottom: 0.35em;
-  border-bottom: 1px solid var(--border);
+  margin-top: 2.5em;
+  margin-bottom: 0.85em;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--line);
   font-size: 1.35rem;
   line-height: 1.45;
 }
 
 .prose-gewu h3 {
-  margin-top: 1.75em;
-  margin-bottom: 0.6em;
+  margin-top: 2em;
+  margin-bottom: 0.7em;
   font-size: 1.125rem;
   line-height: 1.5;
 }
 
 .prose-gewu h4 {
-  margin-top: 1.4em;
-  margin-bottom: 0.5em;
+  margin-top: 1.5em;
+  margin-bottom: 0.55em;
   font-size: 1rem;
 }
 
 .prose-gewu .heading-anchor {
   position: absolute;
   left: -1.15rem;
-  color: var(--muted);
+  color: var(--ink-muted);
   text-decoration: none;
   opacity: 0;
   font-weight: 400;
@@ -149,14 +365,14 @@ body {
 
 .prose-gewu strong {
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--ink-primary);
 }
 
 .prose-gewu blockquote {
-  margin: 1.4em 0;
-  padding: 0.25em 0 0.25em 1.1em;
-  border-left: 2.5px solid var(--accent);
-  color: var(--muted);
+  margin: 1.5em 0;
+  padding: 0.2em 0 0.2em 1.1em;
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-secondary);
 }
 
 .prose-gewu blockquote p {
@@ -184,24 +400,24 @@ body {
 .prose-gewu hr {
   margin: 2.2em 0;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 
 .prose-gewu :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.875em;
   padding: 0.15em 0.4em;
-  border-radius: 4px;
-  background-color: var(--surface-subtle);
-  border: 1px solid var(--border);
+  border-radius: 3px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--line);
 }
 
-/* 代码块 */
+/* 代码块（--bg-subtle 底色、1px 细边框与 4px 微圆角） */
 .prose-gewu .code-block {
-  margin: 1.4em 0;
-  border: 1px solid var(--code-border);
-  border-radius: 0.5rem;
-  background-color: var(--code-bg);
+  margin: 1.5em 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background-color: var(--bg-subtle);
   overflow: hidden;
 }
 
@@ -210,11 +426,11 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.35rem 0.9rem;
-  border-bottom: 1px solid var(--code-border);
+  border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
-  color: var(--muted);
+  color: var(--ink-muted);
   text-transform: lowercase;
 }
 
@@ -242,14 +458,19 @@ body {
   display: inline-block;
   max-width: 100%;
   height: auto;
-  border-radius: 0.4rem;
-  border: 1px solid var(--border);
+  border-radius: 3px;
+  border: 1px solid var(--line);
+}
+
+html.dark .prose-gewu .article-figure img,
+[data-theme="dark"] .prose-gewu .article-figure img {
+  filter: brightness(0.9);
 }
 
 .prose-gewu .article-figure figcaption {
   margin-top: 0.55rem;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--ink-secondary);
 }
 
 /* 表格 */
@@ -264,13 +485,13 @@ body {
 
 .prose-gewu th,
 .prose-gewu td {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   padding: 0.5rem 0.75rem;
   text-align: left;
 }
 
 .prose-gewu th {
-  background-color: var(--surface-subtle);
+  background-color: var(--bg-subtle);
   font-weight: 600;
 }
 
@@ -288,68 +509,68 @@ body {
 }
 
 /* ============================================================
- * highlight.js 纸墨风代码高亮配色（白天 / 黑夜）
+ * highlight.js 宣纸墨韵代码高亮配色（白天 / 黑夜）
  * ============================================================ */
 .hljs {
-  color: var(--foreground);
+  color: var(--ink-primary);
 }
 .hljs-comment,
 .hljs-quote {
-  color: #8a867c;
+  color: #8f8a7f;
   font-style: italic;
 }
 .hljs-keyword,
 .hljs-selector-tag,
 .hljs-subst {
-  color: #2f5d50;
+  color: #96382b;
   font-weight: 500;
 }
 .hljs-string,
 .hljs-doctag,
 .hljs-regexp {
-  color: #8b4a2b;
+  color: #3d634f;
 }
 .hljs-number,
 .hljs-literal,
 .hljs-variable,
 .hljs-template-variable {
-  color: #2b5b84;
+  color: #385978;
 }
 .hljs-title,
 .hljs-section,
 .hljs-selector-id {
-  color: #6b3f7d;
+  color: #6b4c73;
 }
 .hljs-built_in,
 .hljs-type,
 .hljs-class .hljs-title {
-  color: #8a5a18;
+  color: #8a5c22;
 }
 .hljs-attr,
 .hljs-attribute,
 .hljs-name {
-  color: #3d5a52;
+  color: #4b5d54;
 }
 
 .dark .hljs-comment,
 .dark .hljs-quote {
-  color: #7c786e;
+  color: #7c776c;
 }
 .dark .hljs-keyword,
 .dark .hljs-selector-tag,
 .dark .hljs-subst {
-  color: #88b8a6;
+  color: #d97a6b;
 }
 .dark .hljs-string,
 .dark .hljs-doctag,
 .dark .hljs-regexp {
-  color: #d69c77;
+  color: #8eb89e;
 }
 .dark .hljs-number,
 .dark .hljs-literal,
 .dark .hljs-variable,
 .dark .hljs-template-variable {
-  color: #82b4d9;
+  color: #87b2d4;
 }
 .dark .hljs-title,
 .dark .hljs-section,
@@ -364,5 +585,5 @@ body {
 .dark .hljs-attr,
 .dark .hljs-attribute,
 .dark .hljs-name {
-  color: #93bfb0;
+  color: #a8b8af;
 }

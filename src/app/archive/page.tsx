@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "归档",
-  description: "按年份、分类、标签浏览与搜索格物札记。",
+  description: "按年份、分类、标签浏览与搜索秋水记。",
 };
 
 interface ArchivePageProps {

@@ -35,6 +35,8 @@ export {
   type PostVisibility,
   type ProfileInterestItem,
   type ProfileLink,
+  type ProfilePhoto,
+  type ProfileProject,
   type ProfileSection,
   type SaveImageInput,
   type SaveImageResult,

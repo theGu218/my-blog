@@ -55,31 +55,44 @@ export function ViewModeSwitch({
     <div
       role="group"
       aria-label="切换浏览视角"
-      className="inline-flex items-center rounded-md border border-border bg-surface p-0.5 text-xs"
+      className="inline-flex items-center rounded-[2px] border border-border text-xs"
     >
       <button
         type="button"
         disabled={switching}
         onClick={() => void switchTo("owner")}
-        className={`rounded px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1.5 px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
           !isVisitorPreview
-            ? "bg-accent/15 font-medium text-accent"
-            : "text-muted hover:text-foreground"
+            ? "font-medium text-foreground"
+            : "text-ink-muted hover:text-foreground"
         }`}
       >
-        主人视角
+        {!isVisitorPreview && (
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-accent"
+            aria-hidden="true"
+          />
+        )}
+        主人
       </button>
+      <span className="h-3 w-px bg-border" aria-hidden="true" />
       <button
         type="button"
         disabled={switching}
         onClick={() => void switchTo("visitor")}
-        className={`rounded px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1.5 px-2 py-0.5 transition-colors cursor-pointer disabled:opacity-60 ${
           isVisitorPreview
-            ? "bg-foreground font-medium text-background"
-            : "text-muted hover:text-foreground"
+            ? "font-medium text-foreground"
+            : "text-ink-muted hover:text-foreground"
         }`}
       >
-        游客视角
+        {isVisitorPreview && (
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-ink-muted"
+            aria-hidden="true"
+          />
+        )}
+        访客
       </button>
     </div>
   );

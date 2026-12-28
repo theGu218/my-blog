@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Search, SlidersHorizontal, Star, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PostSummary, PostTimelineInfo } from "@/lib/content";
+import { RevealBlock, RevealHairline } from "./RevealMotion";
 import { ViewModeSwitch } from "./ViewModeSwitch";
 
 export interface StudyPostItem extends PostSummary {
@@ -31,19 +32,10 @@ type FilterKind =
   | { type: "year"; value: string }
   | { type: "tag"; value: string };
 
-const VISIBILITY_BADGE = {
-  public: {
-    text: "公开",
-    className: "border-border text-muted",
-  },
-  private: {
-    text: "私密",
-    className: "border-accent/40 bg-accent/10 text-accent",
-  },
-  draft: {
-    text: "草稿",
-    className: "border-border bg-surface-subtle text-muted",
-  },
+const VISIBILITY_LABEL = {
+  public: { text: "公开", accent: false },
+  private: { text: "私密", accent: true },
+  draft: { text: "草稿", accent: false },
 } as const;
 
 function buildMatchedSnippet(plainBody: string, terms: string[]): string {
@@ -63,8 +55,9 @@ function buildMatchedSnippet(plainBody: string, terms: string[]): string {
 }
 
 /**
- * 方案二：双栏个人书房（左侧固定目录树 + 右侧时间轴/精简列表）。
- * 手机端自动将目录树收拢为折叠筛选面板，保持阅读与搜索清爽。
+ * 《秋水记》双栏书房：
+ * - 左侧（230px）：去盒子化筛选栏，透明底搜索细线 + 2px 朱砂短竖标选中态；
+ * - 右侧：纯文字细底线视图切换 + 大号宋体年份锚点 + 1px 细线去卡片文章行（Hover 标题右移 6px 浮现 →）。
  */
 export function StudyWorkspace({
   posts,
@@ -174,7 +167,7 @@ export function StudyWorkspace({
   const heading = useMemo(() => {
     switch (filter.type) {
       case "all":
-        return isOwner ? "全部札记" : "全部文章";
+        return "全部文章";
       case "starred":
         return "特别珍藏";
       case "visibility":
@@ -192,7 +185,7 @@ export function StudyWorkspace({
       case "tag":
         return `#${filter.value}`;
     }
-  }, [filter, isOwner]);
+  }, [filter]);
 
   const hasActiveFilter = filter.type !== "all" || query.trim() !== "";
 
@@ -206,23 +199,23 @@ export function StudyWorkspace({
       <button
         type="button"
         onClick={onClick}
-        className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors cursor-pointer ${
+        className={`flex w-full items-center justify-between border-l-2 py-1.5 pr-1 pl-3 text-left text-[13px] transition-colors cursor-pointer ${
           active
-            ? "bg-accent/12 font-medium text-accent"
-            : "text-muted hover:bg-surface-subtle hover:text-foreground"
+            ? "border-accent font-semibold text-foreground"
+            : "border-transparent text-muted hover:border-line-strong hover:text-foreground"
         }`}
       >
         <span className="flex items-center gap-1.5 truncate">{label}</span>
-        <span className="font-mono text-xs opacity-75">{count}</span>
+        <span className="font-mono text-xs text-ink-muted">{count}</span>
       </button>
     );
 
     return (
-      <div className="space-y-5">
+      <div className="space-y-6">
         <div className="space-y-1">
           {itemBtn(
             filter.type === "all",
-            isOwner ? "全部札记" : "全部文章",
+            "全部文章",
             posts.length,
             () => setFilter({ type: "all" }),
           )}
@@ -231,7 +224,7 @@ export function StudyWorkspace({
               filter.type === "starred",
               <>
                 <Star
-                  className="h-3.5 w-3.5 fill-amber-500/80 text-amber-600 dark:text-amber-400"
+                  className="h-3.5 w-3.5 text-accent"
                   aria-hidden="true"
                 />
                 <span>特别珍藏</span>
@@ -243,24 +236,22 @@ export function StudyWorkspace({
 
         {isOwner && (
           <div className="space-y-1">
-            <p className="px-2.5 pb-1 text-[11px] font-medium tracking-wider text-muted/80">
-              按可见范围
-            </p>
+            <p className="pb-1 font-mono text-xs text-ink-muted">可见范围</p>
             {itemBtn(
               filter.type === "visibility" && filter.value === "public",
-              "仅看公开",
+              "公开",
               stats.publicCount,
               () => setFilter({ type: "visibility", value: "public" }),
             )}
             {itemBtn(
               filter.type === "visibility" && filter.value === "private",
-              "仅看私密",
+              "私密",
               stats.privateCount,
               () => setFilter({ type: "visibility", value: "private" }),
             )}
             {itemBtn(
               filter.type === "visibility" && filter.value === "draft",
-              "仅看草稿",
+              "草稿",
               stats.draftCount,
               () => setFilter({ type: "visibility", value: "draft" }),
             )}
@@ -269,9 +260,7 @@ export function StudyWorkspace({
 
         {stats.categories.length > 0 && (
           <div className="space-y-1">
-            <p className="px-2.5 pb-1 text-[11px] font-medium tracking-wider text-muted/80">
-              按内容分类
-            </p>
+            <p className="pb-1 font-mono text-xs text-ink-muted">内容分类</p>
             {stats.categories.map(([cat, count]) => (
               <div key={cat}>
                 {itemBtn(
@@ -287,9 +276,7 @@ export function StudyWorkspace({
 
         {stats.years.length > 0 && (
           <div className="space-y-1">
-            <p className="px-2.5 pb-1 text-[11px] font-medium tracking-wider text-muted/80">
-              按年份跳转
-            </p>
+            <p className="pb-1 font-mono text-xs text-ink-muted">年份跳转</p>
             {stats.years.map(([year, count]) => (
               <div key={year}>
                 {itemBtn(
@@ -307,118 +294,133 @@ export function StudyWorkspace({
   };
 
   return (
-    <div className="study-wide grid grid-cols-1 gap-8 md:grid-cols-[230px_1fr] md:gap-10">
-      {/* 左侧书房目录树 */}
-      <aside className="space-y-5 md:sticky md:top-24 md:self-start">
-        {/* 手机端视角切换（桌面端在顶部导航栏） */}
+    <div className="study-wide grid grid-cols-1 gap-8 pt-2 md:grid-cols-[230px_1fr] md:gap-12">
+      {/* 左侧去盒子化筛选栏 */}
+      <aside className="space-y-6 md:sticky md:top-24 md:self-start">
+        {/* 手机端视角切换（桌面端在顶栏） */}
         {isAuthenticatedOwner && (
-          <div className="flex justify-end md:hidden">
+          <div className="flex justify-end sm:hidden">
             <ViewModeSwitch isVisitorPreview={isVisitorPreview} />
           </div>
         )}
 
-        {/* 正文全文搜索框 */}
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              isOwner ? "搜索标题、标签或正文句子…" : "搜索公开文章…"
-            }
-            aria-label="搜索札记"
-            className="w-full rounded-lg border border-border bg-surface py-2 pr-8 pl-9 text-xs text-foreground placeholder:text-muted/70 transition-colors focus:border-accent focus:outline-none"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="清空搜索"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted hover:text-foreground cursor-pointer"
-            >
-              <X className="h-3 w-3" aria-hidden="true" />
-            </button>
-          )}
+        {/* 透明底 + 底部 1px 细线搜索框 */}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="study-search-input"
+            className="block font-mono text-xs text-ink-muted"
+          >
+            检索
+          </label>
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <input
+              id="study-search-input"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                isOwner ? "标题、标签或正文句子…" : "搜索公开文章…"
+              }
+              aria-label="搜索札记"
+              className="qs-search-input w-full py-1.5 pr-7 pl-5 text-sm"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="清空搜索"
+                className="absolute top-1/2 right-0 -translate-y-1/2 p-1 text-ink-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* 移动端折叠目录，桌面端常驻展示 */}
-        <details className="rounded-lg border border-border bg-surface/60 px-3.5 py-2.5 md:hidden">
+        {/* 移动端顶部横向折叠筛选，桌面端常驻 */}
+        <details className="border-y border-border py-2.5 md:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <SlidersHorizontal className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-              书房目录与筛选（{heading}）
+              <SlidersHorizontal
+                className="h-3.5 w-3.5 text-ink-muted"
+                aria-hidden="true"
+              />
+              筛选（{heading}）
             </span>
-            <span className="font-mono text-muted">{filteredPosts.length}</span>
+            <span className="font-mono text-ink-muted">
+              {filteredPosts.length} 篇
+            </span>
           </summary>
-          <div className="mt-3 border-t border-border/70 pt-3">
-            {renderSidebarMenu()}
-          </div>
+          <div className="mt-4 pt-1">{renderSidebarMenu()}</div>
         </details>
 
         <div className="hidden md:block">{renderSidebarMenu()}</div>
       </aside>
 
-      {/* 右侧主时间轴 / 精简列表区 */}
-      <section className="min-w-0 space-y-7">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h1 className="font-serif text-2xl font-semibold tracking-wide text-foreground">
-              {heading}
-            </h1>
-            <span className="text-xs text-muted">
-              {viewMode === "timeline" ? "按时间轴排列" : "精简列表"} · 共{" "}
-              {filteredPosts.length} 篇
-            </span>
-            {hasActiveFilter && (
+      {/* 右侧文章主区 */}
+      <section className="min-w-0 space-y-8">
+        <header className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="font-serif text-2xl font-semibold tracking-wide text-foreground sm:text-3xl">
+                {heading}
+              </h1>
+              <span className="font-mono text-xs text-ink-muted">
+                {filteredPosts.length} 篇
+              </span>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilter({ type: "all" });
+                    setQuery("");
+                  }}
+                  className="font-mono text-xs text-accent hover:underline underline-offset-4 cursor-pointer"
+                >
+                  清除筛选
+                </button>
+              )}
+            </div>
+
+            {/* 纯文字 + 细底线视图切换（彻底去白灰盒子） */}
+            <div
+              role="group"
+              aria-label="视图切换"
+              className="flex items-center gap-5 text-xs"
+            >
               <button
                 type="button"
-                onClick={() => {
-                  setFilter({ type: "all" });
-                  setQuery("");
-                }}
-                className="text-xs text-accent hover:underline cursor-pointer"
+                onClick={() => setViewMode("timeline")}
+                className={`border-b pb-1 transition-colors cursor-pointer ${
+                  viewMode === "timeline"
+                    ? "border-accent font-semibold text-foreground"
+                    : "border-transparent text-ink-muted hover:text-foreground"
+                }`}
               >
-                清除筛选
+                时间轴
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => setViewMode("compact")}
+                className={`border-b pb-1 transition-colors cursor-pointer ${
+                  viewMode === "compact"
+                    ? "border-accent font-semibold text-foreground"
+                    : "border-transparent text-ink-muted hover:text-foreground"
+                }`}
+              >
+                精简列表
+              </button>
+            </div>
           </div>
-
-          <div
-            role="group"
-            aria-label="视图切换"
-            className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs"
-          >
-            <button
-              type="button"
-              onClick={() => setViewMode("timeline")}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
-                viewMode === "timeline"
-                  ? "bg-surface-subtle font-medium text-foreground"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              时间轴
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("compact")}
-              className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
-                viewMode === "compact"
-                  ? "bg-surface-subtle font-medium text-foreground"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              精简列表
-            </button>
-          </div>
+          <RevealHairline />
         </header>
 
         {groupedByYear.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-surface/60 px-6 py-14 text-center">
+          <div className="py-16 text-center">
             <p className="font-serif text-base text-foreground">
               {posts.length === 0 ? "书桌已摆好，尚待落笔。" : "没有找到匹配的札记"}
             </p>
@@ -427,77 +429,90 @@ export function StudyWorkspace({
                 ? isOwner
                   ? "点击右上角「写文章」即可写下第一篇札记。"
                   : "目前还没有公开的札记，稍后再来看看吧。"
-                : "试试换个关键词，或点击左侧「全部札记」重置筛选。"}
+                : "试试换个关键词，或点击左侧「全部文章」重置筛选。"}
             </p>
           </div>
         ) : (
-          <div className="space-y-9">
+          <RevealBlock className="space-y-12">
             {groupedByYear.map(([year, yearPosts]) => (
-              <div key={year} className="space-y-3.5">
-                <div className="flex items-baseline gap-2.5">
-                  <h2 className="font-mono text-lg font-semibold text-foreground">
+              <div key={year} className="space-y-2">
+                {/* 年份大号宋体章节锚点 */}
+                <div className="flex items-baseline justify-between border-b border-line-strong pb-2">
+                  <h2 className="font-serif text-2xl font-semibold text-foreground sm:text-3xl">
                     {year}
                   </h2>
-                  <span className="text-xs text-muted">
+                  <span className="font-mono text-xs text-ink-muted">
                     {yearPosts.length} 篇
                   </span>
                 </div>
 
                 {viewMode === "compact" ? (
-                  <ul className="divide-y divide-border/70 rounded-xl border border-border bg-surface/70 px-4">
+                  <div>
                     {yearPosts.map((post) => {
                       const badge = isOwner
-                        ? VISIBILITY_BADGE[post.visibility]
+                        ? VISIBILITY_LABEL[post.visibility]
                         : null;
                       return (
-                        <li
+                        <article
                           key={`${post.visibility}-${post.slug}`}
-                          className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                          className="qs-row py-3.5"
                         >
-                          <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-                            <span
-                              className={`shrink-0 font-mono text-xs ${
-                                post.timeline.isFuzzy
-                                  ? "italic text-accent"
-                                  : "text-muted"
-                              }`}
-                            >
-                              {post.timeline.displayDate}
-                            </span>
-                            <Link
-                              href={`/posts/${encodeURIComponent(post.slug)}`}
-                              className="truncate font-serif text-base text-foreground transition-colors hover:text-accent"
-                            >
-                              {post.title}
-                            </Link>
-                            {badge && (
+                          <Link
+                            href={`/posts/${encodeURIComponent(post.slug)}`}
+                            className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                          >
+                            <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
                               <span
-                                className={`shrink-0 rounded border px-1.5 py-0.5 text-[11px] leading-none ${badge.className}`}
+                                className={`shrink-0 font-mono text-xs ${
+                                  post.timeline.isFuzzy
+                                    ? "italic text-accent"
+                                    : "text-ink-muted"
+                                }`}
                               >
-                                {badge.text}
+                                {post.timeline.displayDate}
                               </span>
-                            )}
-                            {isOwner && post.starred && (
+                              <h3 className="qs-row-title truncate font-serif text-base font-medium text-foreground">
+                                {post.title}
+                              </h3>
+                              {badge && post.visibility !== "public" && (
+                                <span
+                                  className={`shrink-0 font-mono text-xs ${
+                                    badge.accent
+                                      ? "text-accent"
+                                      : "text-ink-muted"
+                                  }`}
+                                >
+                                  [{badge.text}]
+                                </span>
+                              )}
+                              {isOwner && post.starred && (
+                                <span
+                                  className="text-xs text-accent"
+                                  title="特别珍藏"
+                                >
+                                  ★
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-3 font-mono text-xs text-ink-muted">
+                              <span>{post.category}</span>
                               <span
-                                className="text-xs text-amber-600 dark:text-amber-400"
-                                title="特别珍藏"
+                                className="qs-row-arrow text-accent"
+                                aria-hidden="true"
                               >
-                                ★
+                                →
                               </span>
-                            )}
-                          </div>
-                          <span className="shrink-0 text-xs text-muted">
-                            {post.category}
-                          </span>
-                        </li>
+                            </div>
+                          </Link>
+                        </article>
                       );
                     })}
-                  </ul>
+                  </div>
                 ) : (
-                  <div className="ml-1.5 space-y-4 border-l border-border">
+                  <div>
                     {yearPosts.map((post) => {
                       const badge = isOwner
-                        ? VISIBILITY_BADGE[post.visibility]
+                        ? VISIBILITY_LABEL[post.visibility]
                         : null;
                       const bodyHitSnippet =
                         terms.length > 0
@@ -508,100 +523,101 @@ export function StudyWorkspace({
                       return (
                         <article
                           key={`${post.visibility}-${post.slug}`}
-                          className="relative pl-6"
+                          className="qs-row space-y-2.5 py-6"
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`absolute top-5 left-0 h-2.5 w-2.5 -translate-x-[5.5px] rounded-full ${
-                              isOwner && post.starred
-                                ? "bg-accent ring-4 ring-accent/15"
-                                : "border-2 border-muted/70 bg-background"
-                            }`}
-                          />
+                          {/* 顶部等宽元数据 */}
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-ink-muted">
+                            <span
+                              className={
+                                post.timeline.isFuzzy
+                                  ? "italic text-accent"
+                                  : ""
+                              }
+                            >
+                              {post.timeline.displayDate}
+                            </span>
+                            {post.timeline.subDateLabel && (
+                              <span>({post.timeline.subDateLabel})</span>
+                            )}
+                            <span aria-hidden="true">·</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFilter({
+                                  type: "category",
+                                  value: post.category,
+                                })
+                              }
+                              className="transition-colors hover:text-accent cursor-pointer"
+                            >
+                              {post.category}
+                            </button>
+                            <span aria-hidden="true">·</span>
+                            <span>约 {post.readingMinutes} 分钟</span>
 
-                          <div className="group rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/50 sm:px-5">
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                              <span
-                                className={
-                                  post.timeline.isFuzzy
-                                    ? "italic font-medium text-accent"
-                                    : "font-mono"
-                                }
-                              >
-                                {post.timeline.displayDate}
-                              </span>
-                              {post.timeline.subDateLabel && (
-                                <span className="opacity-75">
-                                  ({post.timeline.subDateLabel})
-                                </span>
-                              )}
-                              <span>·</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setFilter({
-                                    type: "category",
-                                    value: post.category,
-                                  })
-                                }
-                                className="transition-colors hover:text-accent cursor-pointer"
-                              >
-                                {post.category}
-                              </button>
-                              <span>·</span>
-                              <span>约 {post.readingMinutes} 分钟</span>
-
-                              {badge && (
+                            {badge && post.visibility !== "public" && (
+                              <>
+                                <span aria-hidden="true">·</span>
                                 <span
-                                  className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${badge.className}`}
+                                  className={
+                                    badge.accent
+                                      ? "text-accent"
+                                      : "text-muted"
+                                  }
                                 >
                                   {badge.text}
                                 </span>
-                              )}
-                              {isOwner && post.source === "chatgpt" && (
-                                <span className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px] leading-none text-muted">
-                                  来自 ChatGPT
-                                </span>
-                              )}
-                              {isOwner && post.starred && (
-                                <span className="text-amber-600 dark:text-amber-400">
-                                  ★ 珍藏
-                                </span>
-                              )}
-                            </div>
-
-                            <h3 className="mt-2 font-serif text-lg font-semibold leading-snug text-foreground">
-                              <Link
-                                href={`/posts/${encodeURIComponent(post.slug)}`}
-                                className="transition-colors group-hover:text-accent"
-                              >
-                                {post.title}
-                              </Link>
-                            </h3>
-
-                            {displayExcerpt && (
-                              <p className="mt-1.5 line-clamp-2 text-sm leading-7 text-muted">
-                                {displayExcerpt}
-                              </p>
+                              </>
                             )}
-
-                            {post.tags.length > 0 && (
-                              <div className="mt-2.5 flex flex-wrap gap-2">
-                                {post.tags.map((tag) => (
-                                  <button
-                                    key={tag}
-                                    type="button"
-                                    onClick={() =>
-                                      setFilter({ type: "tag", value: tag })
-                                    }
-                                    className="text-xs text-muted/80 transition-colors hover:text-accent cursor-pointer"
-                                  >
-                                    #{tag}
-                                  </button>
-                                ))}
-                              </div>
+                            {isOwner && post.source === "chatgpt" && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>来自 ChatGPT</span>
+                              </>
+                            )}
+                            {isOwner && post.starred && (
+                              <span className="text-accent">★ 珍藏</span>
                             )}
                           </div>
+
+                          {/* 大号宋体标题 + Hover 右移 6px & 浮现 → */}
+                          <Link
+                            href={`/posts/${encodeURIComponent(post.slug)}`}
+                            className="flex items-baseline justify-between gap-4"
+                          >
+                            <h3 className="qs-row-title font-serif text-lg font-semibold leading-snug text-foreground sm:text-xl">
+                              {post.title}
+                            </h3>
+                            <span
+                              className="qs-row-arrow shrink-0 font-mono text-sm text-accent"
+                              aria-hidden="true"
+                            >
+                              →
+                            </span>
+                          </Link>
+
+                          {displayExcerpt && (
+                            <p className="line-clamp-2 text-sm leading-[1.8] text-muted">
+                              {displayExcerpt}
+                            </p>
+                          )}
+
+                          {post.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-3 pt-0.5 font-mono text-xs text-ink-muted">
+                              {post.tags.map((tag) => (
+                                <button
+                                  key={tag}
+                                  type="button"
+                                  onClick={() =>
+                                    setFilter({ type: "tag", value: tag })
+                                  }
+                                  className="transition-colors hover:text-accent cursor-pointer"
+                                >
+                                  #{tag}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </article>
                       );
                     })}
@@ -609,7 +625,7 @@ export function StudyWorkspace({
                 )}
               </div>
             ))}
-          </div>
+          </RevealBlock>
         )}
       </section>
     </div>

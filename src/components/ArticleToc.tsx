@@ -52,12 +52,12 @@ export function ArticleToc({ items }: ArticleTocProps) {
 
   return (
     <>
-      {/* 移动端与中屏：文章顶部可折叠目录 */}
-      <details className="mb-8 rounded-lg border border-border bg-surface/60 px-4 py-3 xl:hidden">
-        <summary className="cursor-pointer select-none text-xs font-medium tracking-wider text-muted">
+      {/* 移动端与中屏：文章顶部细线折叠目录 */}
+      <details className="mb-8 border-y border-border py-3 xl:hidden">
+        <summary className="cursor-pointer select-none font-mono text-xs tracking-wider text-muted">
           文章目录（{items.length} 节）
         </summary>
-        <ul className="mt-3 space-y-1.5 border-t border-border/70 pt-3 text-sm">
+        <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
           {items.map((item) => (
             <li
               key={item.id}

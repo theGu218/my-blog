@@ -157,22 +157,53 @@ export interface ProfileSection {
   items: ProfileInterestItem[];
 }
 
+export interface ProfilePhoto {
+  id: string;
+  /** 公开图片地址（支持仓库相对路径 ../../images/public/... 或 /api/images/public/...） */
+  url: string;
+  /** 相纸底部短注 */
+  caption: string;
+  /** 拍摄或留存日期（如 2026-12-28） */
+  date?: string;
+}
+
+export interface ProfileProject {
+  id: string;
+  name: string;
+  /** 状态标识（如 持续迭代 / 整理中 / 已归档） */
+  status?: string;
+  /** 起止时间（如 2026.12 — 至今） */
+  period?: string;
+  summary: string;
+  tags: string[];
+  repoUrl?: string;
+  demoUrl?: string;
+}
+
 export interface SiteProfile {
-  /** 网站名称（可在后台随时修改，默认「格物札记」） */
+  /** 网站名称（可在后台随时修改，默认「秋水记」） */
   siteTitle: string;
   /** 站长署名 / 昵称（可在后台随时修改，默认「顾梣」） */
   name: string;
   /** 一句话身份标签 */
   tagline: string;
+  /** 主页首屏左侧大号宋体主标语（留空时自动回退默认标语） */
+  heroTitle?: string;
   /** 个人简介正文 */
   bio: string;
   /** 近况（留空时前台自动隐藏） */
   nowDoing?: string;
   /** 公开头像地址（支持仓库相对路径或 /api/images/public/...） */
   avatarUrl?: string;
+  /** 主页中段 16:7 横幅图（留空时展示原生动态秋水星河水墨画幅） */
+  bannerUrl?: string;
   /** 社交账号与外部跳转链接 */
   links: ProfileLink[];
   /** 可自由增删的兴趣板块（歌手、动漫、作家、游戏等） */
   sections: ProfileSection[];
+  /** 纸质相纸手账照片列表 */
+  photos?: ProfilePhoto[];
+  /** 独立「项目」页展示的个人项目列表 */
+  projects?: ProfileProject[];
   updatedAt?: string;
 }

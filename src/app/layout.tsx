@@ -34,8 +34,13 @@ const themeInitScript = `
   try {
     var saved = window.localStorage.getItem('gewu-theme');
     var useDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    if (useDark) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
+    if (useDark) {
+      document.documentElement.classList.add('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.setAttribute('data-theme', 'light');
+    }
   } catch (e) {}
 })();
 `;
@@ -50,9 +55,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="flex min-h-full flex-col bg-background text-foreground transition-colors duration-200">
+      <body className="flex min-h-full flex-col bg-background text-foreground">
         <Header />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-6 pt-10 has-[.study-wide]:max-w-5xl has-[.editor-wide]:max-w-6xl">
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-10 has-[.study-wide]:max-w-5xl has-[.editor-wide]:max-w-6xl">
           {children}
         </main>
         <Footer />

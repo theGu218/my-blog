@@ -24,8 +24,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const normalized = normalizeSiteProfile(body);
-    const saved = await getContentRepository().saveProfile(normalized);
+    const repo = getContentRepository();
+    const incoming =
+      body && typeof body === "object"
+        ? (body as Record<string, unknown>)
+        : {};
+    // 若客户端只更新主页或只更新项目页而未携带另一侧字段，自动保留原有数据防误清空
+    const needsMerge =
+      incoming.projects === undefined ||
+      incoming.photos === undefined ||
+      incoming.sections === undefined ||
+      incoming.links === undefined;
+    const merged = needsMerge
+      ? { ...(await repo.getProfile()), ...incoming }
+      : incoming;
+
+    const normalized = normalizeSiteProfile(merged);
+    const saved = await repo.saveProfile(normalized);
     return NextResponse.json(
       { ok: true, profile: saved },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },

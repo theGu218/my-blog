@@ -26,6 +26,7 @@ export default async function AboutPage() {
     : {
         ...profile,
         sections: profile.sections.filter((s) => s.items.length > 0),
+        photos: profile.photos ?? [],
       };
 
   return (

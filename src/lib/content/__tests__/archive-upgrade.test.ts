@@ -400,16 +400,58 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
     assert.equal(loadedProfile.sections[0].items[0].name, "葬送的芙莉莲");
   });
 
-  it("normalizeSiteProfile 应安全拦截危险链接与缺失字段", () => {
+  it("normalizeSiteProfile 应安全拦截危险链接、私密图越权并规范化项目与相纸字段", () => {
     const cleaned = normalizeSiteProfile({
       siteTitle: "",
       name: "  ",
+      heroTitle: "保持好奇，持续探索",
       avatarUrl: "javascript:evil()",
+      bannerUrl: "../../images/private/secret.png",
       links: [{ label: "危险", url: "javascript:alert(1)" }],
+      photos: [
+        {
+          id: "p1",
+          url: "../../images/public/2026-12/sunset.jpg",
+          caption: "海边落日",
+          date: "2026-12-28",
+        },
+        {
+          id: "p2",
+          url: "../../images/private/forbidden.jpg",
+          caption: "不应放行私密图",
+        },
+      ],
+      projects: [
+        {
+          id: "proj-1",
+          name: "秋水记",
+          status: "持续迭代",
+          period: "2026.12 — 至今",
+          summary: "零数据库个人书房",
+          tags: ["Next.js", "MCP"],
+          repoUrl: "https://github.com/theGu218/my-blog",
+          demoUrl: "javascript:alert(1)",
+        },
+        {
+          id: "proj-empty",
+          name: "   ",
+          summary: "空标题应过滤",
+          tags: [],
+        },
+      ],
     });
     assert.equal(cleaned.siteTitle, DEFAULT_SITE_PROFILE.siteTitle);
+    assert.equal(cleaned.siteTitle, "秋水记");
     assert.equal(cleaned.name, DEFAULT_SITE_PROFILE.name);
+    assert.equal(cleaned.heroTitle, "保持好奇，持续探索");
     assert.equal(cleaned.avatarUrl, undefined);
+    assert.equal(cleaned.bannerUrl, undefined);
     assert.deepEqual(cleaned.links, []);
+    assert.equal(cleaned.photos?.length, 1);
+    assert.equal(cleaned.photos?.[0]?.caption, "海边落日");
+    assert.equal(cleaned.projects?.length, 1);
+    assert.equal(cleaned.projects?.[0]?.name, "秋水记");
+    assert.equal(cleaned.projects?.[0]?.demoUrl, undefined);
+    assert.equal(cleaned.projects?.[0]?.repoUrl, "https://github.com/theGu218/my-blog");
   });
 });

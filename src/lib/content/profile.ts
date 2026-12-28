@@ -1,22 +1,26 @@
 import type {
   ProfileInterestItem,
   ProfileLink,
+  ProfilePhoto,
+  ProfileProject,
   ProfileSection,
   SiteProfile,
 } from "./types.ts";
 
 /**
  * 个人主页默认配置（在尚未保存过 content/profile.json 时使用）。
- * 兴趣条目默认留空，前台自动隐藏空分组，避免向外人展示虚构喜好；
- * 主人进入「编辑主页」时会直接看到这 4 个预设分组方便随时填写。
+ * 兴趣条目、相纸与项目默认留空，前台自动隐藏空分组，避免向外人展示虚构内容；
+ * 主人进入后台编辑时会直接看到预设分组方便随时填写。
  */
 export const DEFAULT_SITE_PROFILE: SiteProfile = {
-  siteTitle: "格物札记",
+  siteTitle: "秋水记",
   name: "顾梣",
-  tagline: "记录思考、随笔与留迹的个人书房",
-  bio: "你好，我是顾梣。这里叫「格物札记」，是一个安静用来记录思考过程、随笔与私人留迹的地方。所有文字均以纯文本 Markdown 长期保存在自己的仓库中，留给五年、十年后的自己回看。",
+  tagline: "自动化大三在读，深度思考中",
+  heroTitle: "保持好奇，持续探索，\n慢慢成为自己想成为的人。",
+  bio: "你好，我是顾梣（秋水揽星河）。这里叫「秋水记」，是一个安静用来记录思考过程、随笔与私人留迹的地方。所有文字均以纯文本 Markdown 长期保存在自己的仓库中，留给五年、十年后的自己回看。",
   nowDoing: "",
   avatarUrl: "",
+  bannerUrl: "",
   links: [
     {
       label: "GitHub",
@@ -30,6 +34,8 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
     { id: "writers", icon: "✎", title: "喜欢的作家", items: [] },
     { id: "games", icon: "◈", title: "常玩的游戏", items: [] },
   ],
+  photos: [],
+  projects: [],
 };
 
 function sanitizeExternalUrl(raw: unknown): string {
@@ -42,7 +48,7 @@ function sanitizeExternalUrl(raw: unknown): string {
   return "";
 }
 
-function sanitizeAvatarUrl(raw: unknown): string {
+function sanitizePublicImageUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const trimmed = raw.trim();
   if (!trimmed) return "";
@@ -78,12 +84,15 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
     typeof obj.tagline === "string"
       ? sanitizeText(obj.tagline, 120)
       : DEFAULT_SITE_PROFILE.tagline;
+  const heroTitle =
+    typeof obj.heroTitle === "string" ? sanitizeText(obj.heroTitle, 140) : "";
   const bio =
     typeof obj.bio === "string"
       ? sanitizeText(obj.bio, 1200)
       : DEFAULT_SITE_PROFILE.bio;
   const nowDoing = sanitizeText(obj.nowDoing, 240);
-  const avatarUrl = sanitizeAvatarUrl(obj.avatarUrl);
+  const avatarUrl = sanitizePublicImageUrl(obj.avatarUrl);
+  const bannerUrl = sanitizePublicImageUrl(obj.bannerUrl);
   const updatedAt = sanitizeText(obj.updatedAt, 32) || undefined;
 
   const links: ProfileLink[] = Array.isArray(obj.links)
@@ -139,15 +148,78 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
         .filter((x): x is ProfileSection => x !== null)
     : structuredClone(DEFAULT_SITE_PROFILE.sections);
 
+  const photos: ProfilePhoto[] = Array.isArray(obj.photos)
+    ? obj.photos
+        .slice(0, 30)
+        .map((item, idx): ProfilePhoto | null => {
+          if (!item || typeof item !== "object") return null;
+          const rec = item as Record<string, unknown>;
+          const url = sanitizePublicImageUrl(rec.url);
+          if (!url) return null;
+          const id =
+            sanitizeText(rec.id, 40).replace(/[^a-zA-Z0-9_-]/g, "") ||
+            `photo-${idx + 1}`;
+          const caption = sanitizeText(rec.caption, 120) || "留存瞬间";
+          const date = sanitizeText(rec.date, 32);
+          return {
+            id,
+            url,
+            caption,
+            ...(date ? { date } : {}),
+          };
+        })
+        .filter((x): x is ProfilePhoto => x !== null)
+    : [];
+
+  const projects: ProfileProject[] = Array.isArray(obj.projects)
+    ? obj.projects
+        .slice(0, 30)
+        .map((item, idx): ProfileProject | null => {
+          if (!item || typeof item !== "object") return null;
+          const rec = item as Record<string, unknown>;
+          const projectName = sanitizeText(rec.name, 80);
+          if (!projectName) return null;
+          const id =
+            sanitizeText(rec.id, 40).replace(/[^a-zA-Z0-9_-]/g, "") ||
+            `project-${idx + 1}`;
+          const status = sanitizeText(rec.status, 24);
+          const period = sanitizeText(rec.period, 40);
+          const summary = sanitizeText(rec.summary, 400);
+          const tags = Array.isArray(rec.tags)
+            ? rec.tags
+                .slice(0, 12)
+                .map((t) => sanitizeText(t, 28))
+                .filter(Boolean)
+            : [];
+          const repoUrl = sanitizeExternalUrl(rec.repoUrl);
+          const demoUrl = sanitizeExternalUrl(rec.demoUrl);
+          return {
+            id,
+            name: projectName,
+            ...(status ? { status } : {}),
+            ...(period ? { period } : {}),
+            summary,
+            tags,
+            ...(repoUrl ? { repoUrl } : {}),
+            ...(demoUrl ? { demoUrl } : {}),
+          };
+        })
+        .filter((x): x is ProfileProject => x !== null)
+    : [];
+
   return {
     siteTitle,
     name,
     tagline,
+    ...(heroTitle ? { heroTitle } : {}),
     bio,
     ...(nowDoing ? { nowDoing } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),
+    ...(bannerUrl ? { bannerUrl } : {}),
     links,
     sections,
+    photos,
+    projects,
     ...(updatedAt ? { updatedAt } : {}),
   };
 }
