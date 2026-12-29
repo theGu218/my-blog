@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { VerticalProjectsView } from "@/components/vertical/VerticalProjectsView";
-import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
 import { readPosts, readProfile } from "@/lib/content/cached-read";
 
@@ -11,26 +10,17 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage() {
-  const { isAuthenticatedOwner, isVisitorPreview, isOwner, allowedVisibilities } =
-    await getViewerContext();
+  const { isOwner, allowedVisibilities } = await getViewerContext();
   const [profile, posts] = await Promise.all([
     readProfile(),
     readPosts(allowedVisibilities),
   ]);
 
   return (
-    <VerticalShell
-      siteTitle={profile.siteTitle}
-      authorName={profile.name}
-      isAuthenticatedOwner={isAuthenticatedOwner}
-      isVisitorPreview={isVisitorPreview}
+    <VerticalProjectsView
+      initialProfile={profile}
       isOwner={isOwner}
-    >
-      <VerticalProjectsView
-        initialProfile={profile}
-        isOwner={isOwner}
-        availablePosts={posts.map((p) => ({ slug: p.slug, title: p.title }))}
-      />
-    </VerticalShell>
+      availablePosts={posts.map((p) => ({ slug: p.slug, title: p.title }))}
+    />
   );
 }

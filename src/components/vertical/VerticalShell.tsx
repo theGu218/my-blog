@@ -60,18 +60,14 @@ interface VerticalShellProps {
   isAuthenticatedOwner: boolean;
   isVisitorPreview: boolean;
   isOwner: boolean;
-  /** 宽幅书卷模式（如双页分屏落笔写作台使用） */
-  wide?: boolean;
   children: React.ReactNode;
 }
 
 /**
- * 《秋水记》手卷 · 竖读全局书脊外壳：
- * - 右侧常驻 76px 版心书脊（加载墨线 + 滚动墨点与朱砂拖尾 + 竖排导航 + 朱砂印章切昼夜）；
- * - 底层承载「秋水揽星河」轻量水彩写意画布与飘落梅花 / 夜间斜贯星河与萤火；
- * - 中央主内容区以柔和半透宣纸书卷承托，告别宽屏大而空；
- * - 站长登录态在书脊下段与页脚低调提供管理/落笔/视角切换入口，访客零干扰；
- * - 移动端 <= 640px 自动折为 56px 横排顶栏。
+ * 《秋水记》全站持久书脊外壳（挂载于根布局）：
+ * - 页面切换时常驻不卸载：背景画布、飘落梅花/星河萤火与右侧 76px 书脊全程不断流；
+ * - 点击导航瞬间点亮目标项并呈现细腻朱砂微进度条，消除切页僵硬停顿；
+ * - /admin/editor 自动平滑展宽为双页稿纸宽幅；/oauth 与 /sandbox/posts 保持独立简洁布局。
  */
 export function VerticalShell({
   siteTitle,
@@ -79,7 +75,6 @@ export function VerticalShell({
   isAuthenticatedOwner,
   isVisitorPreview,
   isOwner,
-  wide = false,
   children,
 }: VerticalShellProps) {
   const pathname = usePathname();
@@ -96,9 +91,21 @@ export function VerticalShell({
   const trailRef = useRef<SVGLineElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [switchingMode, setSwitchingMode] = useState(false);
+  // 记录点击目标并在 pathname 变更后自动失效，无需在 effect 中同步 setState
+  const [pendingNav, setPendingNav] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
 
-  // 墨点位置与朱砂墨迹拖尾（rAF 节流）
+  const isStandaloneUtilityRoute =
+    pathname.startsWith("/oauth") || pathname.startsWith("/sandbox/posts");
+  const isWide = pathname.startsWith("/admin/editor");
+  const activePending =
+    pendingNav && pendingNav.from === pathname ? pendingNav.to : null;
+
+  // 墨点位置与朱砂墨迹拖尾（纯 GPU translate3d，rAF 节流）
   useEffect(() => {
+    if (isStandaloneUtilityRoute) return;
     let ticking = false;
     const updateScrollInk = () => {
       ticking = false;
@@ -132,26 +139,35 @@ export function VerticalShell({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [pathname]);
+  }, [pathname, isStandaloneUtilityRoute]);
 
-  // 路由切换时的克制轻柔翻纸入场（WAAPI，角度收轻至 -1.8deg 防晕）
+  // 路由切换时的极轻柔 GPU 淡入（160ms 纯 opacity + 6px 位移，去掉厚重 3D 翻页卡顿）
   useEffect(() => {
+    if (isStandaloneUtilityRoute) return;
     const viewEl = viewRef.current;
     if (!viewEl) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const anim = viewEl.animate(
       [
-        { opacity: 0, transform: "translateX(18px) rotateY(-1.8deg)" },
-        { opacity: 1, transform: "none" },
+        { opacity: 0.35, transform: "translate3d(0, 6px, 0)" },
+        { opacity: 1, transform: "translate3d(0, 0, 0)" },
       ],
       {
-        duration: 240,
+        duration: 170,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
     );
     return () => anim.cancel();
-  }, [pathname]);
+  }, [pathname, isStandaloneUtilityRoute]);
+
+  if (isStandaloneUtilityRoute) {
+    return (
+      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
+        {children}
+      </main>
+    );
+  }
 
   const handleToggleViewMode = async () => {
     if (switchingMode) return;
@@ -171,22 +187,33 @@ export function VerticalShell({
     }
   };
 
-  const isNavActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    if (href === "/study") {
-      return pathname === "/study" || pathname.startsWith("/posts/");
-    }
-    return pathname === href || pathname.startsWith(`${href}/`);
+  const markNavClick = (href: string) => {
+    if (href === pathname) return;
+    setPendingNav({ from: pathname, to: href });
   };
 
-  const isAdminActive = pathname === "/admin";
-  const isEditorActive = pathname.startsWith("/admin/editor");
+  const currentMatchPath = activePending ?? pathname;
+
+  const isNavActive = (href: string) => {
+    if (href === "/") return currentMatchPath === "/";
+    if (href === "/study") {
+      return (
+        currentMatchPath === "/study" || currentMatchPath.startsWith("/posts/")
+      );
+    }
+    return (
+      currentMatchPath === href || currentMatchPath.startsWith(`${href}/`)
+    );
+  };
+
+  const isAdminActive = currentMatchPath === "/admin";
+  const isEditorActive = currentMatchPath.startsWith("/admin/editor");
 
   const sealText = (siteTitle.trim() || "秋水").slice(0, 2);
 
   return (
     <div className="vertical-wide">
-      {/* 秋水揽星河：轻量水彩写意背景 + 日间落梅 / 夜间星河与萤火 */}
+      {/* 秋水揽星河：常驻双层轻量画布（切换页面永不卸载重建，花瓣与萤火连贯不断流） */}
       <AmbientBackdrop muted={ambientMuted} />
 
       {/* 右侧常驻 76px 版心书脊 */}
@@ -216,7 +243,11 @@ export function VerticalShell({
         </svg>
         <span ref={dotRef} className="qs-v-inkdot" aria-hidden="true" />
 
-        <Link href="/" className="qs-v-rail-title">
+        <Link
+          href="/"
+          onClick={() => markNavClick("/")}
+          className="qs-v-rail-title"
+        >
           {siteTitle}
         </Link>
 
@@ -227,6 +258,7 @@ export function VerticalShell({
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => markNavClick(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={`qs-v-rail-link${active ? " is-active" : ""}`}
               >
@@ -243,6 +275,7 @@ export function VerticalShell({
               <>
                 <Link
                   href="/admin"
+                  onClick={() => markNavClick("/admin")}
                   aria-current={isAdminActive ? "page" : undefined}
                   className={`qs-v-rail-owner-link${isAdminActive ? " is-active" : ""}`}
                 >
@@ -250,6 +283,7 @@ export function VerticalShell({
                 </Link>
                 <Link
                   href="/admin/editor"
+                  onClick={() => markNavClick("/admin/editor")}
                   aria-current={isEditorActive ? "page" : undefined}
                   className={`qs-v-rail-owner-link${isEditorActive ? " is-active" : ""}`}
                 >
@@ -280,9 +314,17 @@ export function VerticalShell({
         </button>
       </aside>
 
-      {/* 主内容阅读区（半透宣纸书卷，居中于书脊左侧） */}
+      {/* 主内容阅读区（半透宣纸书卷，居中于书脊左侧，无高耗毛玻璃） */}
       <div className="qs-v-stage">
-        <div className={`qs-v-main${wide ? " is-wide" : ""}`}>
+        <main
+          id="main"
+          className={`qs-v-main${isWide ? " is-wide" : ""}`}
+        >
+          {/* 切页瞬间顶部细朱砂加载线，点击立刻有反馈 */}
+          {activePending && (
+            <div className="qs-v-nav-progress" aria-hidden="true" />
+          )}
+
           <div ref={viewRef} className="qs-v-view">
             {children}
           </div>
@@ -295,6 +337,7 @@ export function VerticalShell({
               <span aria-hidden="true">·</span>
               <Link
                 href="/admin"
+                onClick={() => markNavClick("/admin")}
                 title="主人入口"
                 className="text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
@@ -320,13 +363,18 @@ export function VerticalShell({
                 type="button"
                 aria-pressed={!ambientMuted}
                 onClick={toggleAmbientMuteStorage}
-                title={ambientMuted ? "开启落梅与星河萤火动效" : "静默暂停飘落与星火动效"}
+                title={
+                  ambientMuted
+                    ? "开启落梅与星河萤火动效"
+                    : "静默暂停飘落与星火动效"
+                }
                 className="bg-transparent p-0 font-mono text-[11px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
               >
                 {ambientMuted ? "✦ 动效已静默" : "✦ 落梅 · 星火"}
               </button>
               <Link
                 href="/study"
+                onClick={() => markNavClick("/study")}
                 className="transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 前往书房 →
@@ -340,7 +388,7 @@ export function VerticalShell({
               </button>
             </div>
           </footer>
-        </div>
+        </main>
       </div>
     </div>
   );
@@ -349,11 +397,11 @@ export function VerticalShell({
 interface VerticalPageHeaderProps {
   title: string;
   hint?: string;
-  lede: string;
+  lede?: string;
 }
 
 /**
- * 子页共享页眉：左横序（可选 eyebrow + lede），右单列竖排大字页名（逐字掩膜升起）。
+ * 子页共享页眉：左横序（可选精简状态/导语），右单列竖排大字页名（逐字掩膜升起）。
  */
 export function VerticalPageHeader({
   title,
@@ -377,8 +425,8 @@ export function VerticalPageHeader({
       el.animate(
         [{ transform: "translateY(105%)" }, { transform: "translateY(0)" }],
         {
-          duration: 420,
-          delay: idx * 40,
+          duration: 340,
+          delay: idx * 35,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards",
         },
@@ -390,13 +438,22 @@ export function VerticalPageHeader({
     <header className="qs-v-hero qs-v-page-head">
       <div className="qs-v-preface pb-0.5">
         {hint && (
-          <p className="mb-3 font-mono text-xs tracking-[0.06em] text-ink-muted">
+          <p className="mb-2 font-mono text-xs tracking-[0.06em] text-ink-muted">
             {hint}
           </p>
         )}
-        <p className="max-w-[34em] text-sm leading-[1.9] text-muted">{lede}</p>
+        {lede && (
+          <p className="max-w-[34em] text-sm leading-[1.9] text-muted">
+            {lede}
+          </p>
+        )}
       </div>
-      <div className="qs-v-cols" role="heading" aria-level={1} aria-label={title}>
+      <div
+        className="qs-v-cols"
+        role="heading"
+        aria-level={1}
+        aria-label={title}
+      >
         <div className="qs-v-col">
           <span ref={charsRef} className="qs-v-vt" aria-hidden="true">
             {Array.from(title).map((ch, idx) => (

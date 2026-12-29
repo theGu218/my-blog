@@ -3,7 +3,6 @@ import {
   VerticalHomeView,
   type VerticalHomeRecentPost,
 } from "@/components/vertical/VerticalHomeView";
-import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
 import {
   getPostTimelineInfo,
@@ -54,12 +53,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     redirect(`/study?${params.toString()}`);
   }
 
-  const {
-    isAuthenticatedOwner,
-    isVisitorPreview,
-    isOwner,
-    allowedVisibilities,
-  } = await getViewerContext();
+  const { isOwner, allowedVisibilities } = await getViewerContext();
   const allowedMomentVisibilities: MomentVisibility[] = isOwner
     ? ["public", "private"]
     : ["public"];
@@ -103,20 +97,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       };
 
   return (
-    <VerticalShell
-      siteTitle={profile.siteTitle}
-      authorName={profile.name}
-      isAuthenticatedOwner={isAuthenticatedOwner}
-      isVisitorPreview={isVisitorPreview}
+    <VerticalHomeView
+      initialProfile={visibleProfile}
       isOwner={isOwner}
-    >
-      <VerticalHomeView
-        initialProfile={visibleProfile}
-        isOwner={isOwner}
-        githubCalendar={githubCalendar}
-        writingCalendar={writingCalendar}
-        recentPosts={recentPosts}
-      />
-    </VerticalShell>
+      githubCalendar={githubCalendar}
+      writingCalendar={writingCalendar}
+      recentPosts={recentPosts}
+    />
   );
 }

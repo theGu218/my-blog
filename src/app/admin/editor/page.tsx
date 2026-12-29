@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PostEditor } from "@/components/PostEditor";
-import { VerticalShell } from "@/components/vertical/VerticalShell";
-import { getOwnerSession, getViewerContext } from "@/lib/auth/server";
+import { getOwnerSession } from "@/lib/auth/server";
 import {
   assertValidSlug,
-  getContentRepository,
   type Post,
   type PostVisibility,
 } from "@/lib/content";
-import { readPosts, readProfile } from "@/lib/content/cached-read";
+import { readPost, readPosts } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -40,11 +38,7 @@ function todayIsoDate(): string {
 export default async function AdminEditorPage({
   searchParams,
 }: EditorPageProps) {
-  const [session, viewer, sp] = await Promise.all([
-    getOwnerSession(),
-    getViewerContext(),
-    searchParams,
-  ]);
+  const [session, sp] = await Promise.all([getOwnerSession(), searchParams]);
   if (!session) {
     redirect("/admin");
   }
@@ -52,11 +46,7 @@ export default async function AdminEditorPage({
   const rawSlug = firstParam(sp.slug);
   const rawVis = firstParam(sp.visibility);
 
-  const repo = getContentRepository();
-  const [profile, allPosts] = await Promise.all([
-    readProfile(),
-    readPosts(["public", "private", "draft"]),
-  ]);
+  const allPosts = await readPosts(["public", "private", "draft"]);
   const existingCategories = [
     ...new Set(["思考", "随笔", "学习笔记", ...allPosts.map((p) => p.category)]),
   ];
@@ -69,26 +59,17 @@ export default async function AdminEditorPage({
         rawVis === "public" || rawVis === "private" || rawVis === "draft"
           ? [rawVis]
           : ["public", "private", "draft"];
-      initialPost = await repo.getPost(validSlug, allowed);
+      initialPost = await readPost(validSlug, allowed);
     } catch {
       initialPost = null;
     }
   }
 
   return (
-    <VerticalShell
-      siteTitle={profile.siteTitle}
-      authorName={profile.name}
-      isAuthenticatedOwner={viewer.isAuthenticatedOwner}
-      isVisitorPreview={viewer.isVisitorPreview}
-      isOwner={viewer.isOwner}
-      wide
-    >
-      <PostEditor
-        initialPost={initialPost}
-        existingCategories={existingCategories}
-        todayDate={todayIsoDate()}
-      />
-    </VerticalShell>
+    <PostEditor
+      initialPost={initialPost}
+      existingCategories={existingCategories}
+      todayDate={todayIsoDate()}
+    />
   );
 }

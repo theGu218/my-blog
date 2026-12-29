@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import "katex/dist/katex.min.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { DEFAULT_SITE_PROFILE, getContentRepository } from "@/lib/content";
+import { VerticalShell } from "@/components/vertical/VerticalShell";
+import { getViewerContext } from "@/lib/auth/server";
+import { DEFAULT_SITE_PROFILE } from "@/lib/content";
+import { readProfile } from "@/lib/content/cached-read";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   let description = DEFAULT_SITE_PROFILE.tagline;
 
   try {
-    const profile = await getContentRepository().getProfile();
+    const profile = await readProfile();
     siteTitle = profile.siteTitle || siteTitle;
     description = profile.tagline || profile.bio || description;
   } catch {
@@ -38,7 +39,7 @@ const themeInitScript = `
     if (useDark) {
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
-      if (meta) meta.setAttribute('content', '#131311');
+      if (meta) meta.setAttribute('content', '#0B101D');
     } else {
       document.documentElement.classList.remove('dark');
       document.documentElement.setAttribute('data-theme', 'light');
@@ -48,11 +49,19 @@ const themeInitScript = `
 })();
 `;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [viewer, profile] = await Promise.all([
+    getViewerContext(),
+    readProfile().catch(() => DEFAULT_SITE_PROFILE),
+  ]);
+
+  const siteTitle = profile.siteTitle || DEFAULT_SITE_PROFILE.siteTitle;
+  const authorName = profile.name || DEFAULT_SITE_PROFILE.name;
+
   return (
     <html lang="zh-CN" suppressHydrationWarning className="h-full antialiased">
       <head>
@@ -73,18 +82,19 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[3px] focus:border focus:border-accent focus:bg-background focus:px-3 focus:py-1.5 focus:font-mono focus:text-xs focus:text-foreground focus:outline-none"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[3px] focus:border focus:border-accent focus:bg-background focus:px-3 focus:py-1.5 focus:font-mono text-xs focus:text-foreground focus:outline-none"
         >
           跳转到正文
         </a>
-        <Header />
-        <main
-          id="main"
-          className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-10 has-[.study-wide]:max-w-5xl has-[.vertical-wide]:max-w-[1136px] has-[.editor-wide]:max-w-6xl"
+        <VerticalShell
+          siteTitle={siteTitle}
+          authorName={authorName}
+          isAuthenticatedOwner={viewer.isAuthenticatedOwner}
+          isVisitorPreview={viewer.isVisitorPreview}
+          isOwner={viewer.isOwner}
         >
           {children}
-        </main>
-        <Footer />
+        </VerticalShell>
       </body>
     </html>
   );

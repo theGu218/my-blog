@@ -271,10 +271,7 @@ export function VerticalStudyView({
 
   return (
     <div>
-      <VerticalPageHeader
-        title="书房"
-        lede="按时间轴、分类、年份与全文关键词检索札记。保留两行预览与标签，像翻检目录卡一样抽读。"
-      />
+      <VerticalPageHeader title="书房" />
 
       <div className="qs-v-study-grid">
         {/* 左侧目录抽屉（严格 flex-start + 计数 margin-left:auto） */}

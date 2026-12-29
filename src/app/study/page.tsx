@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { VerticalShell } from "@/components/vertical/VerticalShell";
 import {
   VerticalStudyView,
   type VerticalStudyPostItem,
 } from "@/components/vertical/VerticalStudyView";
 import { getViewerContext } from "@/lib/auth/server";
 import { getPostTimelineInfo } from "@/lib/content";
-import { readPostsWithContent, readProfile } from "@/lib/content/cached-read";
+import { readPostsWithContent } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -42,15 +41,12 @@ export function toPlainSearchText(markdown: string): string {
 }
 
 export default async function StudyPage({ searchParams }: StudyPageProps) {
-  const [
-    { isAuthenticatedOwner, isVisitorPreview, isOwner, allowedVisibilities },
-    sp,
-  ] = await Promise.all([getViewerContext(), searchParams]);
-
-  const [profile, fullPosts] = await Promise.all([
-    readProfile(),
-    readPostsWithContent(allowedVisibilities),
+  const [{ isOwner, allowedVisibilities }, sp] = await Promise.all([
+    getViewerContext(),
+    searchParams,
   ]);
+
+  const fullPosts = await readPostsWithContent(allowedVisibilities);
 
   const studyPosts: VerticalStudyPostItem[] = fullPosts.map(
     ({ content, ...summary }) => ({
@@ -61,22 +57,14 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
   );
 
   return (
-    <VerticalShell
-      siteTitle={profile.siteTitle}
-      authorName={profile.name}
-      isAuthenticatedOwner={isAuthenticatedOwner}
-      isVisitorPreview={isVisitorPreview}
+    <VerticalStudyView
+      posts={studyPosts}
       isOwner={isOwner}
-    >
-      <VerticalStudyView
-        posts={studyPosts}
-        isOwner={isOwner}
-        initialQuery={firstParam(sp.q)}
-        initialCategory={firstParam(sp.category)}
-        initialTag={firstParam(sp.tag)}
-        initialYear={firstParam(sp.year)}
-        initialView={firstParam(sp.view)}
-      />
-    </VerticalShell>
+      initialQuery={firstParam(sp.q)}
+      initialCategory={firstParam(sp.category)}
+      initialTag={firstParam(sp.tag)}
+      initialYear={firstParam(sp.year)}
+      initialView={firstParam(sp.view)}
+    />
   );
 }

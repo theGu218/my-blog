@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveSiteOrigin } from "@/lib/auth/server";
 import { getContentRepository } from "@/lib/content";
+import { invalidatePostsCache } from "@/lib/content/cached-read";
 import { getMcpSandboxPrefix } from "@/lib/mcp/config";
 import { handleMcpJsonRpc, type JsonRpcRequest } from "@/lib/mcp/server";
 import {
@@ -122,11 +123,24 @@ export async function POST(request: Request) {
     sandboxPrefix,
   };
 
+  const maybeInvalidateCache = (req: unknown) => {
+    if (sandboxPrefix || !req || typeof req !== "object") return;
+    const obj = req as { method?: unknown; params?: { name?: unknown } };
+    if (
+      obj.method === "tools/call" &&
+      typeof obj.params?.name === "string" &&
+      /create|update|save|delete/i.test(obj.params.name)
+    ) {
+      invalidatePostsCache();
+    }
+  };
+
   // 支持单条请求与 JSON-RPC 批处理
   if (Array.isArray(body)) {
     const responses = [];
     for (const item of body) {
       const res = await handleMcpJsonRpc(item as JsonRpcRequest, ctx);
+      maybeInvalidateCache(item);
       if (res !== null) responses.push(res);
     }
     if (responses.length === 0) {
@@ -139,6 +153,7 @@ export async function POST(request: Request) {
   }
 
   const response = await handleMcpJsonRpc(body as JsonRpcRequest, ctx);
+  maybeInvalidateCache(body);
   if (response === null) {
     return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
   }

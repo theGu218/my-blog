@@ -152,10 +152,7 @@ export function VerticalProjectsView({
 
   return (
     <div>
-      <VerticalPageHeader
-        title="项目"
-        lede="安放亲手做过的小作品、课程仿真实验与技术折腾记录。格位共享细线格壁，无圆角无阴影。"
-      />
+      <VerticalPageHeader title="项目" />
 
       {isOwner && !editing && (
         <div className="mt-6 flex items-center justify-between font-mono text-xs text-ink-muted">

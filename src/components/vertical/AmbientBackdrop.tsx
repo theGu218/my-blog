@@ -296,6 +296,32 @@ interface AmbientBackdropProps {
   muted: boolean;
 }
 
+function createGlowSprite(
+  rgb: readonly [number, number, number],
+): HTMLCanvasElement {
+  const size = 36;
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const c = off.getContext("2d");
+  if (!c) return off;
+  const half = size / 2;
+  const [r, g, b] = rgb;
+  const grad = c.createRadialGradient(half, half, 0.5, half, half, half);
+  grad.addColorStop(0, `rgba(${r},${g},${b},0.92)`);
+  grad.addColorStop(0.3, `rgba(${r},${g},${b},0.32)`);
+  grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  c.fillStyle = grad;
+  c.beginPath();
+  c.arc(half, half, half, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "rgba(255,253,246,0.95)";
+  c.beginPath();
+  c.arc(half, half, 2.2, 0, Math.PI * 2);
+  c.fill();
+  return off;
+}
+
 /**
  * 《秋水记》双层轻量氛围画布：
  * - 静态底层：日间落霞秋水 ↔ 夜间羽化斜贯星河（仅主题/尺寸变化时绘一次，零持续耗能）；
@@ -324,6 +350,9 @@ export function AmbientBackdrop({ muted }: AmbientBackdropProps) {
     let twinkleStars: TwinkleStar[] = [];
     let fireflies: FireflyParticle[] = [];
     const mouse = { x: -999, y: -999 };
+    // 预渲染暖金与银蓝萤火光晕贴图，避免每帧重复创建 20 个 RadialGradient
+    const goldFireflySprite = createGlowSprite([250, 226, 156]);
+    const blueFireflySprite = createGlowSprite([182, 214, 252]);
 
     const updateInscription = () => {
       if (!inscriptionRef.current) return;
@@ -440,21 +469,17 @@ export function AmbientBackdrop({ muted }: AmbientBackdropProps) {
 
     const drawFirefly = (pt: FireflyParticle) => {
       const pulse = 0.28 + 0.72 * (0.5 + 0.5 * Math.sin(pt.phase));
-      const [r, g, b] = pt.color;
-      const glowR = pt.r * 5.6;
-      const grad = fctx.createRadialGradient(pt.x, pt.y, 0.2, pt.x, pt.y, glowR);
-      grad.addColorStop(0, `rgba(${r},${g},${b},${(0.86 * pulse).toFixed(2)})`);
-      grad.addColorStop(0.32, `rgba(${r},${g},${b},${(0.28 * pulse).toFixed(2)})`);
-      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
-      fctx.fillStyle = grad;
-      fctx.beginPath();
-      fctx.arc(pt.x, pt.y, glowR, 0, Math.PI * 2);
-      fctx.fill();
-
-      fctx.fillStyle = `rgba(255,253,246,${(0.92 * pulse).toFixed(2)})`;
-      fctx.beginPath();
-      fctx.arc(pt.x, pt.y, pt.r * 0.58, 0, Math.PI * 2);
-      fctx.fill();
+      const sprite = pt.color[0] > 220 ? goldFireflySprite : blueFireflySprite;
+      const drawSize = pt.r * 11;
+      fctx.globalAlpha = pulse;
+      fctx.drawImage(
+        sprite,
+        pt.x - drawSize / 2,
+        pt.y - drawSize / 2,
+        drawSize,
+        drawSize,
+      );
+      fctx.globalAlpha = 1;
     };
 
     const renderFxStep = (ts: number) => {

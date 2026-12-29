@@ -9,9 +9,13 @@ import { RevealBlock, RevealHairline } from "@/components/RevealMotion";
 import { getViewerContext } from "@/lib/auth/server";
 import {
   assertValidSlug,
-  getContentRepository,
   getPostTimelineInfo,
 } from "@/lib/content";
+import {
+  readPost,
+  readPosts,
+  readProfile,
+} from "@/lib/content/cached-read";
 import { renderMarkdown } from "@/lib/markdown-render";
 
 export const dynamic = "force-dynamic";
@@ -36,8 +40,7 @@ export async function generateMetadata({
   if (!slug) return { title: "未找到文章" };
 
   const { allowedVisibilities } = await getViewerContext();
-  const repo = getContentRepository();
-  const post = await repo.getPost(slug, allowedVisibilities);
+  const post = await readPost(slug, allowedVisibilities);
   if (!post) return { title: "未找到文章" };
 
   return {
@@ -52,11 +55,10 @@ export default async function PostPage({ params }: PostPageProps) {
   if (!slug) notFound();
 
   const { isOwner, allowedVisibilities } = await getViewerContext();
-  const repo = getContentRepository();
   const [post, visiblePosts, profile] = await Promise.all([
-    repo.getPost(slug, allowedVisibilities),
-    repo.listPosts(allowedVisibilities),
-    repo.getProfile(),
+    readPost(slug, allowedVisibilities),
+    readPosts(allowedVisibilities),
+    readProfile(),
   ]);
   if (!post) notFound();
 
@@ -72,29 +74,36 @@ export default async function PostPage({ params }: PostPageProps) {
       : null;
 
   return (
-    <article className="relative mx-auto w-full max-w-[700px] pt-2">
-      {/* 文章头部元信息：返回书房 + 大号宋体标题 + 等宽元数据 + 1px 细线 */}
-      <header className="mb-10 space-y-5">
-        <RevealBlock className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/study"
-              className="inline-flex items-center gap-1.5 font-mono text-xs text-muted transition-colors hover:text-accent"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              返回书房
-            </Link>
-
-            {isOwner && (
+    <div
+      className={
+        toc.length > 0
+          ? "grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_184px]"
+          : "mx-auto w-full max-w-[720px]"
+      }
+    >
+      <article className="min-w-0 w-full">
+        {/* 文章头部元信息：返回书房 + 大号宋体标题 + 等宽元数据 + 1px 细线 */}
+        <header className="mb-10 space-y-5">
+          <RevealBlock className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <Link
-                href={`/admin/editor?slug=${encodeURIComponent(post.slug)}&visibility=${post.visibility}`}
-                className="inline-flex items-center gap-1 rounded-[2px] border border-border px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-accent"
+                href="/study"
+                className="inline-flex items-center gap-1.5 border-b border-transparent pb-0.5 font-mono text-xs text-muted transition-colors hover:border-accent hover:text-accent"
               >
-                <PenLine className="h-3 w-3" aria-hidden="true" />
-                编辑
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                返回书房
               </Link>
-            )}
-          </div>
+
+              {isOwner && (
+                <Link
+                  href={`/admin/editor?slug=${encodeURIComponent(post.slug)}&visibility=${post.visibility}`}
+                  className="inline-flex items-center gap-1 border-b border-transparent pb-0.5 font-mono text-xs text-ink-muted transition-colors hover:border-accent hover:text-accent"
+                >
+                  <PenLine className="h-3 w-3" aria-hidden="true" />
+                  编辑
+                </Link>
+              )}
+            </div>
 
           <h1 className="font-serif text-2xl font-semibold leading-[1.32] tracking-wide text-foreground sm:text-4xl">
             {post.title}
@@ -163,8 +172,8 @@ export default async function PostPage({ params }: PostPageProps) {
       {/* 顶部阅读进度条 + 代码一键复制 + 正文图片高清灯箱 */}
       <ArticleEnhancer containerId="gewu-article-body" />
 
-      {/* 移动端顶部折叠目录 / 桌面端右侧悬浮目录 */}
-      <ArticleToc items={toc} />
+      {/* 移动端与平板顶部折叠目录 */}
+      <ArticleToc items={toc} variant="mobile" />
 
       {/* Markdown 正文 */}
       <RevealBlock delay={1}>
@@ -175,19 +184,19 @@ export default async function PostPage({ params }: PostPageProps) {
         />
       </RevealBlock>
 
-      {/* 上一篇 / 下一篇串联卡片 */}
+      {/* 上一篇 / 下一篇串联（无方框细线风格） */}
       {(olderPost || newerPost) && (
         <nav
           aria-label="相邻札记导航"
-          className="mt-12 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2"
+          className="mt-12 grid grid-cols-1 gap-6 border-t border-border pt-8 sm:grid-cols-2"
         >
           {olderPost ? (
             <Link
               href={`/posts/${encodeURIComponent(olderPost.slug)}`}
-              className="qs-bento-card block space-y-1 p-4 transition-colors hover:border-line-strong"
+              className="group block space-y-1 transition-colors"
             >
               <span className="font-mono text-xs text-ink-muted">← 上一篇</span>
-              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground">
+              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground transition-colors group-hover:text-accent">
                 {olderPost.title}
               </p>
             </Link>
@@ -198,10 +207,10 @@ export default async function PostPage({ params }: PostPageProps) {
           {newerPost ? (
             <Link
               href={`/posts/${encodeURIComponent(newerPost.slug)}`}
-              className="qs-bento-card block space-y-1 p-4 transition-colors hover:border-line-strong sm:text-right"
+              className="group block space-y-1 transition-colors sm:text-right"
             >
               <span className="font-mono text-xs text-ink-muted">下一篇 →</span>
-              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground">
+              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground transition-colors group-hover:text-accent">
                 {newerPost.title}
               </p>
             </Link>
@@ -235,5 +244,9 @@ export default async function PostPage({ params }: PostPageProps) {
         </Link>
       </div>
     </article>
+
+      {/* 宽屏书卷右侧粘性目录（永不遮挡右侧 76px 书脊） */}
+      {toc.length > 0 && <ArticleToc items={toc} variant="sidebar" />}
+    </div>
   );
 }
