@@ -347,10 +347,17 @@ export function VerticalHomeView({
       ...prev,
       links: prev.links.map((l, i) => (i === idx ? { ...l, ...patch } : l)),
     }));
-  const addLink = () =>
+  const addLink = (preset?: Partial<ProfileLink>) =>
     setDraft((prev) => ({
       ...prev,
-      links: [...prev.links, { label: "", url: "", handle: "" }],
+      links: [
+        ...prev.links,
+        {
+          label: preset?.label ?? "",
+          url: preset?.url ?? "",
+          handle: preset?.handle ?? "",
+        },
+      ],
     }));
   const removeLink = (idx: number) =>
     setDraft((prev) => ({
@@ -702,44 +709,80 @@ export function VerticalHomeView({
 
           {/* 联系方式 */}
           <div className="space-y-2.5 border-t border-border pt-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-foreground">
-                联系方式与外链
-              </span>
-              <button
-                type="button"
-                onClick={addLink}
-                className="inline-flex items-center gap-1 text-xs text-accent hover:underline cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                新增
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-medium text-foreground">
+                  联系方式与外链
+                </span>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  QQ / 微信 / 邮箱直接填「账号或邮箱」（前台一键复制，不弹窗跳转）；GitHub 等网站填「跳转网址」。
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => addLink({ label: "QQ" })}
+                  className="text-accent hover:underline cursor-pointer"
+                >
+                  + QQ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addLink({ label: "邮箱" })}
+                  className="text-accent hover:underline cursor-pointer"
+                >
+                  + 邮箱
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addLink({ label: "微信" })}
+                  className="text-accent hover:underline cursor-pointer"
+                >
+                  + 微信
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addLink()}
+                  className="inline-flex items-center gap-0.5 text-accent hover:underline cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  网站 / 其他
+                </button>
+              </div>
             </div>
+            {draft.links.length > 0 && (
+              <div className="hidden grid-cols-[100px_1fr_1fr_30px] gap-2 font-mono text-[11px] text-ink-muted sm:grid">
+                <span>名称</span>
+                <span>账号 / 邮箱（点击复制）</span>
+                <span>跳转网址（仅网站选填）</span>
+                <span />
+              </div>
+            )}
             {draft.links.map((link, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_140px_30px]"
+                className="grid grid-cols-1 gap-2 sm:grid-cols-[100px_1fr_1fr_30px]"
               >
                 <input
                   type="text"
                   value={link.label}
                   onChange={(e) => updateLink(idx, { label: e.target.value })}
-                  placeholder="名称"
+                  placeholder="如 QQ / 邮箱 / GitHub"
                   className="border border-border bg-background px-2 py-1 text-xs text-foreground"
-                />
-                <input
-                  type="text"
-                  value={link.url ?? ""}
-                  onChange={(e) => updateLink(idx, { url: e.target.value })}
-                  placeholder="网址或邮箱"
-                  className="border border-border bg-background px-2 py-1 font-mono text-xs text-foreground"
                 />
                 <input
                   type="text"
                   value={link.handle ?? ""}
                   onChange={(e) => updateLink(idx, { handle: e.target.value })}
-                  placeholder="账号 / 备注"
-                  className="border border-border bg-background px-2 py-1 text-xs text-foreground"
+                  placeholder="QQ号 / 邮箱 / 微信号"
+                  className="border border-border bg-background px-2 py-1 font-mono text-xs text-foreground"
+                />
+                <input
+                  type="text"
+                  value={link.url ?? ""}
+                  onChange={(e) => updateLink(idx, { url: e.target.value })}
+                  placeholder="https://...（QQ/邮箱留空）"
+                  className="border border-border bg-background px-2 py-1 font-mono text-xs text-foreground"
                 />
                 <button
                   type="button"
@@ -987,39 +1030,41 @@ export function VerticalHomeView({
             <div className="qs-v-contacts">
               {profile.links.map((link, idx) => {
                 const key = `${link.label}-${idx}`;
-                if (link.url) {
-                  const isMail = link.url.startsWith("mailto:");
+                const isWebUrl = Boolean(
+                  link.url && /^https?:\/\//i.test(link.url),
+                );
+                if (isWebUrl && link.url) {
                   return (
                     <a
                       key={key}
                       href={link.url}
-                      target={isMail ? undefined : "_blank"}
-                      rel={isMail ? undefined : "noopener noreferrer"}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       title={link.handle || link.url}
                       className="qs-ext-link inline-flex items-center gap-1"
                     >
-                      <span>
-                        {isMail && link.handle
-                          ? `${link.label} ${link.handle}`
-                          : link.label}
-                      </span>
+                      <span>{link.label}</span>
                       <span className="qs-ext-arrow" aria-hidden="true">
                         ↗
                       </span>
                     </a>
                   );
                 }
-                if (link.handle) {
+                const copyValue = (
+                  link.handle ||
+                  (link.url?.replace(/^mailto:/i, "") ?? "")
+                ).trim();
+                if (copyValue) {
                   const isHit = copiedState?.key === key;
                   return (
                     <button
                       key={key}
                       type="button"
-                      onClick={() => handleCopyContact(key, link.handle ?? "")}
-                      title="点击复制"
+                      onClick={() => handleCopyContact(key, copyValue)}
+                      title={`点击复制 ${link.label}`}
                     >
                       <span>{link.label} </span>
-                      <span className="text-muted">{link.handle}</span>
+                      <span className="text-muted">{copyValue}</span>
                       {isHit && (
                         <span role="status" className="ml-1.5 text-accent">
                           {copiedState.text}

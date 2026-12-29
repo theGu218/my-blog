@@ -410,7 +410,9 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
       links: [
         { label: "危险", url: "javascript:alert(1)" },
         { label: "邮箱", url: "guchen@example.com" },
+        { label: "历史邮箱", url: "mailto:old@example.com" },
         { label: "QQ", url: "", handle: "123456789" },
+        { label: "QQ防丢", url: "QQ:987654321" },
         { label: "微信", url: "guchen_wx" },
       ],
       photos: [
@@ -468,8 +470,10 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
     assert.equal(cleaned.avatarUrl, undefined);
     assert.equal(cleaned.bannerUrl, undefined);
     assert.deepEqual(cleaned.links, [
-      { label: "邮箱", url: "mailto:guchen@example.com", handle: "guchen@example.com" },
+      { label: "邮箱", handle: "guchen@example.com" },
+      { label: "历史邮箱", handle: "old@example.com" },
       { label: "QQ", handle: "123456789" },
+      { label: "QQ防丢", handle: "987654321" },
       { label: "微信", handle: "guchen_wx" },
     ]);
     assert.equal(cleaned.photos?.length, 1);

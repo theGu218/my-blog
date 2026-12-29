@@ -40,17 +40,15 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
 };
 
 const BARE_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ANY_SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data|file):/i;
+const BENIGN_CONTACT_PREFIX_RE = /^(?:qq|wechat|weixin|wx)\s*[:：]\s*/i;
 
 function sanitizeExternalUrl(raw: unknown): string {
   if (typeof raw !== "string") return "";
   const trimmed = raw.trim();
   if (!trimmed) return "";
-  if (/^(https?:\/\/|mailto:)/i.test(trimmed)) {
+  if (/^https?:\/\//i.test(trimmed)) {
     return trimmed.slice(0, 500);
-  }
-  if (BARE_EMAIL_RE.test(trimmed)) {
-    return `mailto:${trimmed.slice(0, 490)}`;
   }
   return "";
 }
@@ -154,19 +152,31 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
           const url = sanitizeExternalUrl(rawUrlText);
           let handle = sanitizeText(rec.handle, 80);
 
-          // 若用户直接填了裸邮箱，补齐可读的 handle 方便展示
-          if (BARE_EMAIL_RE.test(rawUrlText) && !handle) {
-            handle = rawUrlText.slice(0, 80);
-          }
-
-          // 若用户在网址栏直接填了 QQ 号 / 微信号等无协议纯文本（非危险协议），温柔回退到 handle 展示
-          if (
-            !url &&
-            rawUrlText &&
-            !ANY_SCHEME_RE.test(rawUrlText) &&
-            !handle
-          ) {
-            handle = rawUrlText.slice(0, 80);
+          // 邮箱（无论裸邮箱还是历史 mailto: 写法）统一归入纯文本 handle，前台点击一键复制，不再触发失败的桌面邮件跳转
+          if (!url && rawUrlText) {
+            if (/^mailto:/i.test(rawUrlText)) {
+              const email = rawUrlText.slice(7).trim();
+              if (email && (!handle || !BARE_EMAIL_RE.test(handle))) {
+                handle = email.slice(0, 80);
+              }
+            } else if (BARE_EMAIL_RE.test(rawUrlText)) {
+              if (!handle || !BARE_EMAIL_RE.test(handle)) {
+                handle = rawUrlText.slice(0, 80);
+              }
+            } else if (!DANGEROUS_SCHEME_RE.test(rawUrlText)) {
+              // 容错：若用户把 QQ 号、微信号（含 QQ:123456 等前缀）误填进网址栏，自动抢救到 handle 绝不丢弃
+              const rescued = rawUrlText
+                .replace(BENIGN_CONTACT_PREFIX_RE, "")
+                .trim()
+                .slice(0, 80);
+              if (rescued) {
+                if (!handle) {
+                  handle = rescued;
+                } else if (!handle.includes(rescued) && !rescued.includes(handle)) {
+                  handle = `${rescued} (${handle})`.slice(0, 80);
+                }
+              }
+            }
           }
 
           if (!url && !handle) return null;
