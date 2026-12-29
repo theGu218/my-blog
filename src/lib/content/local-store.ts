@@ -10,15 +10,20 @@ import {
   serializeMarkdownPost,
   sortPostSummaries,
 } from "./markdown.ts";
+import { buildNewMoment, normalizeMomentsList } from "./moments.ts";
 import { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
 import { SlugConflictError, type ContentRepository } from "./repository.ts";
 import { filterAndRankPosts } from "./search.ts";
 import {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  MOMENTS_REPO_PATH,
   PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
+  type CreateMomentInput,
   type ImageVisibility,
+  type MomentItem,
+  type MomentVisibility,
   type Post,
   type PostSummary,
   type PostVisibility,
@@ -304,5 +309,52 @@ export class LocalContentRepository implements ContentRepository {
       "utf8",
     );
     return normalized;
+  }
+
+  private async readAllMoments(): Promise<MomentItem[]> {
+    const filePath = this.resolveSafePath(...MOMENTS_REPO_PATH.split("/"));
+    try {
+      const raw = await fs.readFile(filePath, "utf8");
+      return normalizeMomentsList(JSON.parse(raw));
+    } catch (err) {
+      if (isEnoent(err)) return [];
+      return [];
+    }
+  }
+
+  private async writeAllMoments(items: MomentItem[]): Promise<void> {
+    const normalized = normalizeMomentsList(items);
+    const filePath = this.resolveSafePath(...MOMENTS_REPO_PATH.split("/"));
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(
+      filePath,
+      `${JSON.stringify(normalized, null, 2)}\n`,
+      "utf8",
+    );
+  }
+
+  async listMoments(
+    visibilities: readonly MomentVisibility[],
+  ): Promise<MomentItem[]> {
+    const allowed = new Set(visibilities);
+    const all = await this.readAllMoments();
+    return all.filter((m) => allowed.has(m.visibility));
+  }
+
+  async addMoment(input: CreateMomentInput): Promise<MomentItem> {
+    const created = buildNewMoment(input);
+    const existing = await this.readAllMoments();
+    await this.writeAllMoments([created, ...existing]);
+    return created;
+  }
+
+  async deleteMoment(id: string): Promise<boolean> {
+    const cleanId = id.trim();
+    if (!cleanId) return false;
+    const existing = await this.readAllMoments();
+    const next = existing.filter((m) => m.id !== cleanId);
+    if (next.length === existing.length) return false;
+    await this.writeAllMoments(next);
+    return true;
   }
 }

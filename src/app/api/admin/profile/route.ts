@@ -34,7 +34,8 @@ export async function POST(request: Request) {
       incoming.projects === undefined ||
       incoming.photos === undefined ||
       incoming.sections === undefined ||
-      incoming.links === undefined;
+      incoming.links === undefined ||
+      incoming.giscus === undefined;
     const merged = needsMerge
       ? { ...(await repo.getProfile()), ...incoming }
       : incoming;

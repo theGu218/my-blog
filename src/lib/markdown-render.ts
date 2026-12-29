@@ -13,6 +13,14 @@ export interface RenderedMarkdown {
   toc: TocItem[];
 }
 
+const CALLOUT_META: Record<string, { label: string; kind: string }> = {
+  NOTE: { label: "札记批注", kind: "note" },
+  TIP: { label: "思考顿悟", kind: "tip" },
+  IMPORTANT: { label: "核心结论", kind: "important" },
+  WARNING: { label: "踩坑提醒", kind: "warning" },
+  CAUTION: { label: "特别注意", kind: "caution" },
+};
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -171,6 +179,35 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
         return `<h${depth} id="${escapeHtml(id)}"><a class="heading-anchor" href="#${escapeHtml(id)}" aria-label="定位到此小节">#</a>${innerHtml}</h${depth}>\n`;
       },
 
+      blockquote({ tokens }: Tokens.Blockquote) {
+        const innerHtml = this.parser.parse(tokens);
+        const calloutMatch = innerHtml.match(
+          /^\s*<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:[ \t]+([^\n<]*))?(?:\n([\s\S]*?))?<\/p>([\s\S]*)$/i,
+        );
+        if (!calloutMatch) {
+          return `<blockquote>\n${innerHtml}</blockquote>\n`;
+        }
+
+        const [, rawType, customTitle, firstParaRest, remainingHtml] =
+          calloutMatch;
+        const meta =
+          CALLOUT_META[rawType.toUpperCase()] ?? CALLOUT_META.NOTE;
+        const titleHtml = (customTitle ?? "").trim() || escapeHtml(meta.label);
+        const bodyParts: string[] = [];
+        if (firstParaRest && firstParaRest.trim()) {
+          bodyParts.push(`<p>${firstParaRest.trim()}</p>`);
+        }
+        if (remainingHtml && remainingHtml.trim()) {
+          bodyParts.push(remainingHtml.trim());
+        }
+
+        return `<aside class="qs-callout qs-callout-${meta.kind}"><div class="qs-callout-title">${titleHtml}</div>${
+          bodyParts.length > 0
+            ? `<div class="qs-callout-body">${bodyParts.join("\n")}</div>`
+            : ""
+        }</aside>\n`;
+      },
+
       code({ text, lang }: Tokens.Code) {
         const cleanLang = (lang ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
         let highlighted: string;
@@ -186,11 +223,11 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
           highlighted = hljs.highlightAuto(text).value;
         }
 
-        const langLabel = cleanLang
-          ? `<div class="code-block-header"><span>${escapeHtml(cleanLang)}</span></div>`
-          : "";
+        const headerHtml = `<div class="code-block-header"><span>${escapeHtml(
+          cleanLang || "code",
+        )}</span><button type="button" class="code-copy-btn" data-copy-code="true">复制代码</button></div>`;
 
-        return `<div class="code-block">${langLabel}<pre><code class="hljs${cleanLang ? ` language-${escapeHtml(cleanLang)}` : ""}">${highlighted}</code></pre></div>\n`;
+        return `<div class="code-block">${headerHtml}<pre><code class="hljs${cleanLang ? ` language-${escapeHtml(cleanLang)}` : ""}">${highlighted}</code></pre></div>\n`;
       },
 
       image({ href, title, text }: Tokens.Image) {
@@ -201,7 +238,7 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
         const safeAlt = escapeHtml(text ?? "");
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
         const caption = safeAlt ? `<figcaption>${safeAlt}</figcaption>` : "";
-        return `<figure class="article-figure"><img src="${escapeHtml(safeSrc)}" alt="${safeAlt}"${titleAttr} loading="lazy" />${caption}</figure>`;
+        return `<figure class="article-figure"><img src="${escapeHtml(safeSrc)}" alt="${safeAlt}"${titleAttr} data-zoomable="true" loading="lazy" />${caption}</figure>`;
       },
 
       link({ href, title, tokens }: Tokens.Link) {

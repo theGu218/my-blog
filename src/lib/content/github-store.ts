@@ -8,15 +8,20 @@ import {
   serializeMarkdownPost,
   sortPostSummaries,
 } from "./markdown.ts";
+import { buildNewMoment, normalizeMomentsList } from "./moments.ts";
 import { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
 import { SlugConflictError, type ContentRepository } from "./repository.ts";
 import { filterAndRankPosts } from "./search.ts";
 import {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  MOMENTS_REPO_PATH,
   PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
+  type CreateMomentInput,
   type ImageVisibility,
+  type MomentItem,
+  type MomentVisibility,
   type Post,
   type PostSummary,
   type PostVisibility,
@@ -484,5 +489,58 @@ export class GitHubContentRepository implements ContentRepository {
       `更新个人主页配置：${normalized.siteTitle}`,
     );
     return normalized;
+  }
+
+  private async readMomentsWithSha(): Promise<{
+    items: MomentItem[];
+    sha: string | null;
+  }> {
+    const repoPath = this.withPrefix(MOMENTS_REPO_PATH);
+    const fileData = await this.readFileItem(repoPath);
+    if (!fileData) return { items: [], sha: null };
+    try {
+      const parsed = JSON.parse(fileData.buffer.toString("utf8")) as unknown;
+      return { items: normalizeMomentsList(parsed), sha: fileData.sha };
+    } catch {
+      return { items: [], sha: fileData.sha };
+    }
+  }
+
+  async listMoments(
+    visibilities: readonly MomentVisibility[],
+  ): Promise<MomentItem[]> {
+    const allowed = new Set(visibilities);
+    const { items } = await this.readMomentsWithSha();
+    return items.filter((m) => allowed.has(m.visibility));
+  }
+
+  async addMoment(input: CreateMomentInput): Promise<MomentItem> {
+    const created = buildNewMoment(input);
+    const { items, sha } = await this.readMomentsWithSha();
+    const next = normalizeMomentsList([created, ...items]);
+    const repoPath = this.withPrefix(MOMENTS_REPO_PATH);
+    await this.putFile(
+      repoPath,
+      Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8"),
+      `新增浮光短札 (${created.visibility})`,
+      sha,
+    );
+    return created;
+  }
+
+  async deleteMoment(id: string): Promise<boolean> {
+    const cleanId = id.trim();
+    if (!cleanId) return false;
+    const { items, sha } = await this.readMomentsWithSha();
+    const next = items.filter((m) => m.id !== cleanId);
+    if (next.length === items.length) return false;
+    const repoPath = this.withPrefix(MOMENTS_REPO_PATH);
+    await this.putFile(
+      repoPath,
+      Buffer.from(`${JSON.stringify(next, null, 2)}\n`, "utf8"),
+      `删除浮光短札：${cleanId}`,
+      sha,
+    );
+    return true;
   }
 }

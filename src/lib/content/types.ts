@@ -26,6 +26,35 @@ export const IMAGE_DIR_MAP: Record<ImageVisibility, string> = {
 
 export const PROFILE_REPO_PATH = "content/profile.json";
 
+export const MOMENTS_REPO_PATH = "content/moments.json";
+
+export type MomentVisibility = "public" | "private";
+
+export interface MomentItem {
+  id: string;
+  /** 随手短动态正文（支持多行纯文本） */
+  content: string;
+  /** 记录时间（如 2026-12-29 21:10） */
+  createdAt: string;
+  /** 可见范围：公开或仅自己可见 */
+  visibility: MomentVisibility;
+  /** 可选配图路径列表（公开动态仅允许公开图，私密动态可含私密图） */
+  images?: string[];
+  /** 可选标签 */
+  tags?: string[];
+  /** 可选地点或当下状态短注（如 实验室 / 散步途中） */
+  location?: string;
+}
+
+export interface CreateMomentInput {
+  content: string;
+  visibility?: MomentVisibility;
+  images?: string[];
+  tags?: string[] | string;
+  location?: string;
+  createdAt?: string;
+}
+
 export interface PostFrontmatter {
   title: string;
   /** 文章创建/发布/记录日期，推荐 YYYY-MM-DD */
@@ -178,8 +207,20 @@ export interface ProfileProject {
   period?: string;
   summary: string;
   tags: string[];
+  /** 可选公开封面图或实验波形截图路径 */
+  coverUrl?: string;
+  /** 可选关联的站内复盘文章 slug */
+  postSlug?: string;
   repoUrl?: string;
   demoUrl?: string;
+}
+
+export interface ProfileGiscusConfig {
+  /** 公开评论所在的 GitHub 仓库（如 theGu218/my-blog-comments） */
+  repo: string;
+  repoId: string;
+  category: string;
+  categoryId: string;
 }
 
 export interface SiteProfile {
@@ -207,5 +248,7 @@ export interface SiteProfile {
   photos?: ProfilePhoto[];
   /** 独立「项目」页展示的个人项目列表 */
   projects?: ProfileProject[];
+  /** 可选 Giscus 评论与表情共鸣配置（仅作用于公开文章） */
+  giscus?: ProfileGiscusConfig;
   updatedAt?: string;
 }

@@ -434,8 +434,18 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
           period: "2026.12 — 至今",
           summary: "零数据库个人书房",
           tags: ["Next.js", "MCP"],
+          coverUrl: "../../images/public/2026-12/sample-diagram.png",
+          postSlug: "/posts/2026-12-17-feedback-and-thinking",
           repoUrl: "https://github.com/theGu218/my-blog",
           demoUrl: "javascript:alert(1)",
+        },
+        {
+          id: "proj-bad-cover",
+          name: "私密图越权测试",
+          summary: "私密封面应被清空",
+          tags: [],
+          coverUrl: "../../images/private/2026-12/secret.png",
+          postSlug: "../evil",
         },
         {
           id: "proj-empty",
@@ -444,6 +454,12 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
           tags: [],
         },
       ],
+      giscus: {
+        repo: "theGu218/my-blog-comments",
+        repoId: "R_kgDO12345",
+        category: "Announcements",
+        categoryId: "DIC_kwDO67890",
+      },
     });
     assert.equal(cleaned.siteTitle, DEFAULT_SITE_PROFILE.siteTitle);
     assert.equal(cleaned.siteTitle, "秋水记");
@@ -458,9 +474,35 @@ describe("防覆盖（createOnly）、幂等键与沙盒隔离", () => {
     ]);
     assert.equal(cleaned.photos?.length, 1);
     assert.equal(cleaned.photos?.[0]?.caption, "海边落日");
-    assert.equal(cleaned.projects?.length, 1);
+    assert.equal(cleaned.projects?.length, 2);
     assert.equal(cleaned.projects?.[0]?.name, "秋水记");
+    assert.equal(
+      cleaned.projects?.[0]?.coverUrl,
+      "../../images/public/2026-12/sample-diagram.png",
+    );
+    assert.equal(
+      cleaned.projects?.[0]?.postSlug,
+      "2026-12-17-feedback-and-thinking",
+    );
     assert.equal(cleaned.projects?.[0]?.demoUrl, undefined);
     assert.equal(cleaned.projects?.[0]?.repoUrl, "https://github.com/theGu218/my-blog");
+    assert.equal(cleaned.projects?.[1]?.coverUrl, undefined);
+    assert.equal(cleaned.projects?.[1]?.postSlug, undefined);
+    assert.deepEqual(cleaned.giscus, {
+      repo: "theGu218/my-blog-comments",
+      repoId: "R_kgDO12345",
+      category: "Announcements",
+      categoryId: "DIC_kwDO67890",
+    });
+
+    const badGiscus = normalizeSiteProfile({
+      giscus: {
+        repo: "javascript:evil",
+        repoId: "R_1",
+        category: "General",
+        categoryId: "DIC_1",
+      },
+    });
+    assert.equal(badGiscus.giscus, undefined);
   });
 });

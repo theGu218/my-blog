@@ -1,4 +1,5 @@
 import type {
+  ProfileGiscusConfig,
   ProfileInterestItem,
   ProfileLink,
   ProfilePhoto,
@@ -71,6 +72,45 @@ function sanitizePublicImageUrl(raw: unknown): string {
 function sanitizeText(raw: unknown, maxLen: number): string {
   if (typeof raw !== "string") return "";
   return raw.trim().slice(0, maxLen);
+}
+
+function sanitizeGiscusConfig(raw: unknown): ProfileGiscusConfig | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const rec = raw as Record<string, unknown>;
+  const repo = sanitizeText(rec.repo, 120);
+  const repoId = sanitizeText(rec.repoId, 80);
+  const category = sanitizeText(rec.category, 80);
+  const categoryId = sanitizeText(rec.categoryId, 80);
+  if (!repo || !repoId || !category || !categoryId) return undefined;
+  if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) return undefined;
+  if (!/^[a-zA-Z0-9_=-]+$/.test(repoId) || !/^[a-zA-Z0-9_=-]+$/.test(categoryId)) {
+    return undefined;
+  }
+  return { repo, repoId, category, categoryId };
+}
+
+function sanitizePostSlugRef(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  let trimmed = raw.trim();
+  if (!trimmed) return "";
+  const postsPathMatch = trimmed.match(/(?:^|\/)posts\/([^/?#]+)/);
+  if (postsPathMatch?.[1]) {
+    try {
+      trimmed = decodeURIComponent(postsPathMatch[1]).trim();
+    } catch {
+      trimmed = postsPathMatch[1].trim();
+    }
+  }
+  if (
+    !trimmed ||
+    trimmed.length > 120 ||
+    trimmed.startsWith(".") ||
+    trimmed.includes("..") ||
+    /[<>:"/\\|?*\u0000-\u001f]/.test(trimmed)
+  ) {
+    return "";
+  }
+  return trimmed;
 }
 
 /**
@@ -216,6 +256,8 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
                 .map((t) => sanitizeText(t, 28))
                 .filter(Boolean)
             : [];
+          const coverUrl = sanitizePublicImageUrl(rec.coverUrl);
+          const postSlug = sanitizePostSlugRef(rec.postSlug);
           const repoUrl = sanitizeExternalUrl(rec.repoUrl);
           const demoUrl = sanitizeExternalUrl(rec.demoUrl);
           return {
@@ -225,12 +267,16 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
             ...(period ? { period } : {}),
             summary,
             tags,
+            ...(coverUrl ? { coverUrl } : {}),
+            ...(postSlug ? { postSlug } : {}),
             ...(repoUrl ? { repoUrl } : {}),
             ...(demoUrl ? { demoUrl } : {}),
           };
         })
         .filter((x): x is ProfileProject => x !== null)
     : [];
+
+  const giscus = sanitizeGiscusConfig(obj.giscus);
 
   return {
     siteTitle,
@@ -245,6 +291,7 @@ export function normalizeSiteProfile(raw: unknown): SiteProfile {
     sections,
     photos,
     projects,
+    ...(giscus ? { giscus } : {}),
     ...(updatedAt ? { updatedAt } : {}),
   };
 }

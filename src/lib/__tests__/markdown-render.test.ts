@@ -70,10 +70,24 @@ describe("Markdown 渲染器（公式 / 代码高亮 / 目录 / 安全）", () =
     assert.ok(html.includes("&lt;script&gt;"));
   });
 
-  it("应为指定语言的代码块生成 highlight.js 高亮标记", () => {
-    const md = "```python\ndef add(a: int, b: int) -> int:\n    return a + b\n```";
+  it("应为指定语言的代码块生成 highlight.js 高亮标记与一键复制按钮，并支持高亮批注框", () => {
+    const md = [
+      "```python",
+      "def add(a: int, b: int) -> int:",
+      "    return a + b",
+      "```",
+      "",
+      "> [!TIP] 状态观测器的启发",
+      "> 真正决定系统走向的是内部状态。",
+      "",
+      "> 普通引用保持不变",
+    ].join("\n");
     const { html } = renderMarkdown(md);
     assert.ok(html.includes('class="hljs language-python"'));
     assert.ok(html.includes("hljs-keyword"));
+    assert.ok(html.includes('data-copy-code="true"'));
+    assert.ok(html.includes('class="qs-callout qs-callout-tip"'));
+    assert.ok(html.includes("状态观测器的启发"));
+    assert.ok(html.includes("<blockquote>"));
   });
 });

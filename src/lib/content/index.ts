@@ -21,18 +21,24 @@ export {
   sortPostSummaries,
   type PostTimelineInfo,
 } from "./markdown.ts";
+export { buildNewMoment, normalizeMomentsList } from "./moments.ts";
 export { DEFAULT_SITE_PROFILE, normalizeSiteProfile } from "./profile.ts";
 export { filterAndRankPosts } from "./search.ts";
 export {
   ALL_POST_VISIBILITIES,
   IMAGE_DIR_MAP,
+  MOMENTS_REPO_PATH,
   PROFILE_REPO_PATH,
   VISIBILITY_DIR_MAP,
+  type CreateMomentInput,
   type ImageVisibility,
+  type MomentItem,
+  type MomentVisibility,
   type Post,
   type PostFrontmatter,
   type PostSummary,
   type PostVisibility,
+  type ProfileGiscusConfig,
   type ProfileInterestItem,
   type ProfileLink,
   type ProfilePhoto,

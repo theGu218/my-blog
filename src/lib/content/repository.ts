@@ -1,5 +1,8 @@
 import type {
+  CreateMomentInput,
   ImageVisibility,
+  MomentItem,
+  MomentVisibility,
   Post,
   PostSummary,
   PostVisibility,
@@ -62,4 +65,15 @@ export interface ContentRepository {
 
   /** 保存站点与个人主页配置到 content/profile.json */
   saveProfile(profile: SiteProfile): Promise<SiteProfile>;
+
+  /** 列出指定可见范围的浮光短动态（未登录访客仅传 ["public"]） */
+  listMoments(
+    visibilities: readonly MomentVisibility[],
+  ): Promise<MomentItem[]>;
+
+  /** 新增一条浮光短动态并写入 content/moments.json */
+  addMoment(input: CreateMomentInput): Promise<MomentItem>;
+
+  /** 按 ID 删除一条浮光短动态，返回是否成功移除 */
+  deleteMoment(id: string): Promise<boolean>;
 }
