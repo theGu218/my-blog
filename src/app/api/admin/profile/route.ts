@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/auth/server";
 import { getContentRepository, normalizeSiteProfile } from "@/lib/content";
+import { invalidateProfileCache } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
 
     const normalized = normalizeSiteProfile(merged);
     const saved = await repo.saveProfile(normalized);
+    invalidateProfileCache();
     return NextResponse.json(
       { ok: true, profile: saved },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },

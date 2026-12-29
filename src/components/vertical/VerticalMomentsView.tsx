@@ -214,7 +214,6 @@ export function VerticalMomentsView({
     <div>
       <VerticalPageHeader
         title="浮光"
-        hint="纸条微旋 · 随手落笔 · 私密签盖小印"
         lede="随手记下一闪而过的念头、实验小记或一张日常相纸，无需长篇大论。每条浮光都是一张顺手夹进书页的纸条。"
       />
 

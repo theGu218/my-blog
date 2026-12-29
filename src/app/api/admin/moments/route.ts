@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOwnerSession } from "@/lib/auth/server";
 import { getContentRepository, type MomentVisibility } from "@/lib/content";
+import { invalidateMomentsCache } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
       tags,
       images,
     });
+    invalidateMomentsCache();
     return NextResponse.json(
       { ok: true, moment },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },
@@ -99,6 +101,7 @@ export async function DELETE(request: Request) {
     if (!deleted) {
       return NextResponse.json({ error: "未找到该条浮光" }, { status: 404 });
     }
+    invalidateMomentsCache();
     return NextResponse.json(
       { ok: true },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },

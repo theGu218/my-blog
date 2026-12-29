@@ -972,11 +972,6 @@ export function VerticalHomeView({
             )}
           </div>
 
-          <p className="mb-4 font-mono text-xs tracking-[0.06em] text-ink-muted">
-            点右侧印章关灯 · 滚动看墨点下行
-            {topPhotos.length > 0 ? " · 点相纸放大" : ""}
-          </p>
-
           <p className="whitespace-pre-line text-sm leading-[1.9] text-muted">
             {profile.bio}
           </p>

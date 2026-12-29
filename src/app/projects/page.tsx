@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { VerticalProjectsView } from "@/components/vertical/VerticalProjectsView";
 import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
-import { getContentRepository } from "@/lib/content";
+import { readPosts, readProfile } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +13,9 @@ export const metadata: Metadata = {
 export default async function ProjectsPage() {
   const { isAuthenticatedOwner, isVisitorPreview, isOwner, allowedVisibilities } =
     await getViewerContext();
-  const repo = getContentRepository();
   const [profile, posts] = await Promise.all([
-    repo.getProfile(),
-    repo.listPosts(allowedVisibilities),
+    readProfile(),
+    readPosts(allowedVisibilities),
   ]);
 
   return (

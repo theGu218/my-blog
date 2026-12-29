@@ -5,7 +5,8 @@ import {
   type VerticalStudyPostItem,
 } from "@/components/vertical/VerticalStudyView";
 import { getViewerContext } from "@/lib/auth/server";
-import { getContentRepository, getPostTimelineInfo } from "@/lib/content";
+import { getPostTimelineInfo } from "@/lib/content";
+import { readPostsWithContent, readProfile } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +47,9 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
     sp,
   ] = await Promise.all([getViewerContext(), searchParams]);
 
-  const repo = getContentRepository();
   const [profile, fullPosts] = await Promise.all([
-    repo.getProfile(),
-    repo.listPostsWithContent(allowedVisibilities),
+    readProfile(),
+    readPostsWithContent(allowedVisibilities),
   ]);
 
   const studyPosts: VerticalStudyPostItem[] = fullPosts.map(

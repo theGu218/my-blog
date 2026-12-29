@@ -273,7 +273,6 @@ export function VerticalStudyView({
     <div>
       <VerticalPageHeader
         title="书房"
-        hint="检索细线写出 · 命中词下划线标示 · 时间轴与精简双视图"
         lede="按时间轴、分类、年份与全文关键词检索札记。保留两行预览与标签，像翻检目录卡一样抽读。"
       />
 

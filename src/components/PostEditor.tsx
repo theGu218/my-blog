@@ -393,32 +393,32 @@ export function PostEditor({
   };
 
   return (
-    <div className="editor-wide space-y-5">
-      {/* 顶部操作栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+    <div className="space-y-5">
+      {/* 顶部细线操作栏 */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3.5">
         <div className="flex items-center gap-3">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 border-b border-transparent pb-0.5 font-mono text-xs text-ink-muted transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            返回书房管理
+            返回总目
           </Link>
-          <span className="text-xs text-muted/60">|</span>
-          <span className="text-xs text-muted">
-            {savedOrigin ? "编辑札记" : "新建札记"}
-            {dirty && (
-              <span className="ml-1.5 text-accent">· 未保存</span>
-            )}
+          <span className="font-mono text-xs text-ink-muted/50">/</span>
+          <span className="font-serif text-sm font-semibold text-foreground">
+            {savedOrigin ? "续写旧篇" : "落笔新篇"}
           </span>
+          {dirty && (
+            <span className="font-mono text-xs text-accent">· 未保存</span>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-4">
           {/* 可见范围三段纯文字底线切换 */}
           <div
             role="radiogroup"
             aria-label="文章可见范围"
-            className="inline-flex items-center gap-3 text-xs font-mono"
+            className="inline-flex items-center gap-3.5 font-mono text-xs"
           >
             {VISIBILITY_OPTIONS.map((opt) => {
               const active = visibility === opt.value;
@@ -433,7 +433,7 @@ export function PostEditor({
                     setVisibility(opt.value);
                     setDirty(true);
                   }}
-                  className={`border-b pb-0.5 transition-colors cursor-pointer ${
+                  className={`border-b pb-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer ${
                     active
                       ? "border-accent font-semibold text-foreground"
                       : "border-transparent text-ink-muted hover:text-foreground"
@@ -449,7 +449,7 @@ export function PostEditor({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+              className="inline-flex items-center gap-1 border-b border-transparent pb-0.5 font-mono text-xs text-ink-muted transition-colors hover:border-red-500 hover:text-red-600 dark:hover:text-red-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               删除
@@ -460,26 +460,26 @@ export function PostEditor({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-accent px-4 py-1.5 font-serif text-xs font-medium tracking-wider text-background transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            {saving ? "保存中…" : "保存"}
+            {saving ? "落印中…" : "保存"}
           </button>
         </div>
       </div>
 
       {/* 删除二次确认条 */}
       {confirmDelete && savedOrigin && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300/70 bg-red-50/70 px-4 py-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-red-600 bg-surface/70 px-4 py-2.5 text-xs text-red-700 dark:text-red-300">
           <span>
             确认永久删除「{title || savedOrigin.slug}」？（文件将从仓库移除）
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 font-mono">
             <button
               type="button"
               onClick={() => void handleDelete()}
               disabled={deleting}
-              className="rounded-md bg-red-600 px-3 py-1 text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              className="bg-red-700 px-3 py-1 text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
             >
               {deleting ? "删除中…" : "确认删除"}
             </button>
@@ -487,7 +487,7 @@ export function PostEditor({
               type="button"
               onClick={() => setConfirmDelete(false)}
               disabled={deleting}
-              className="rounded-md border border-current/30 px-3 py-1 cursor-pointer"
+              className="border-b border-transparent pb-0.5 text-ink-muted hover:border-line-strong hover:text-foreground cursor-pointer"
             >
               取消
             </button>
@@ -499,17 +499,17 @@ export function PostEditor({
       {feedback && (
         <div
           role="status"
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs ${
+          className={`flex flex-wrap items-center justify-between gap-2 border-l-2 bg-surface/60 px-4 py-2 text-xs ${
             feedback.type === "success"
-              ? "border-accent/40 bg-accent/10 text-accent"
-              : "border-red-300/70 bg-red-50/70 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
+              ? "border-accent text-accent"
+              : "border-red-600 text-red-700 dark:text-red-300"
           }`}
         >
           <span>{feedback.text}</span>
           {feedback.viewHref && (
             <Link
               href={feedback.viewHref}
-              className="font-medium underline underline-offset-4"
+              className="font-mono underline underline-offset-4"
             >
               打开阅读页查看 →
             </Link>
@@ -519,25 +519,27 @@ export function PostEditor({
 
       {/* 公开文章引用私密图片的贴心提醒 */}
       {hasPrivateImageInPublicPost && (
-        <div className="rounded-lg border border-amber-300/70 bg-amber-50/70 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+        <div className="border-l-2 border-amber-500 bg-surface/60 px-4 py-2 text-xs text-amber-900 dark:text-amber-200">
           提示：正文里引用了私密图片目录（<code className="font-mono">images/private/</code>），公开后未登录访客将无法加载该图；如需对外展示，请在「公开」状态下重新上传该图片。
         </div>
       )}
 
-      {/* 元信息表单 */}
-      <div className="qs-bento-card space-y-3 p-4 sm:p-5">
+      {/* 宣纸扉头元信息区（去厚框，纯细底线直接落纸） */}
+      <div className="space-y-4">
         <input
           type="text"
           value={title}
           onChange={(e) => handleTitleChange(e.target.value)}
-          placeholder="在此输入文章标题…"
+          placeholder="在此落笔标题…"
           aria-label="文章标题"
-          className="w-full border-b border-border/70 bg-transparent pb-2 font-serif text-xl font-semibold text-foreground placeholder:text-muted/50 focus:border-accent focus:outline-none sm:text-2xl"
+          className="w-full border-b border-border bg-transparent pb-2.5 font-serif text-2xl font-semibold tracking-wide text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none sm:text-3xl"
         />
 
-        <div className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1">
-            <span className="text-muted">文件标识（网址路径）</span>
+            <span className="font-mono text-[11px] text-ink-muted">
+              文件标识（网址路径）
+            </span>
             <input
               type="text"
               value={slug}
@@ -547,22 +549,22 @@ export function PostEditor({
                 setDirty(true);
               }}
               placeholder="例如 2026-12-17-随思"
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+              className="w-full border-b border-border bg-transparent py-1 font-mono text-xs text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none"
             />
           </label>
 
           <label className="space-y-1">
-            <span className="text-muted">日期</span>
+            <span className="font-mono text-[11px] text-ink-muted">日期</span>
             <input
               type="date"
               value={date}
               onChange={(e) => handleDateChange(e.target.value)}
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+              className="w-full border-b border-border bg-transparent py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
             />
           </label>
 
           <label className="space-y-1">
-            <span className="text-muted">分类</span>
+            <span className="font-mono text-[11px] text-ink-muted">分类</span>
             <input
               type="text"
               list="gewu-categories"
@@ -572,7 +574,7 @@ export function PostEditor({
                 setDirty(true);
               }}
               placeholder="思考 / 随笔 / 笔记"
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+              className="w-full border-b border-border bg-transparent py-1 text-xs text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none"
             />
             <datalist id="gewu-categories">
               {existingCategories.map((cat) => (
@@ -582,7 +584,9 @@ export function PostEditor({
           </label>
 
           <label className="space-y-1">
-            <span className="text-muted">标签（逗号分隔）</span>
+            <span className="font-mono text-[11px] text-ink-muted">
+              标签（逗号分隔）
+            </span>
             <input
               type="text"
               value={tagsInput}
@@ -591,13 +595,15 @@ export function PostEditor({
                 setDirty(true);
               }}
               placeholder="控制论, 随笔"
-              className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+              className="w-full border-b border-border bg-transparent py-1 text-xs text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none"
             />
           </label>
         </div>
 
         <label className="block space-y-1 text-xs">
-          <span className="text-muted">摘要（可留空，留空则自动截取正文开头）</span>
+          <span className="font-mono text-[11px] text-ink-muted">
+            摘要（可留空，留空则自动截取正文开头）
+          </span>
           <input
             type="text"
             value={summary}
@@ -606,21 +612,23 @@ export function PostEditor({
               setDirty(true);
             }}
             placeholder="一两句话概括这篇札记的核心想法…"
-            className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+            className="w-full border-b border-border bg-transparent py-1 text-xs text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none"
           />
         </label>
 
         {/* 可选档案时间与珍藏设置 */}
         <details
           open={Boolean(eventDate || eventFuzzyDate || toldDate || starred)}
-          className="border-t border-border/60 pt-2.5 text-xs"
+          className="pt-1 text-xs"
         >
-          <summary className="cursor-pointer select-none text-muted hover:text-foreground">
-            记忆时间与珍藏标记（可选 · 用于区分事件发生日与讲述日）
+          <summary className="cursor-pointer select-none font-mono text-[11px] text-ink-muted hover:text-foreground">
+            记忆时间与珍藏标记（可选 · 区分事件发生日与讲述日）
           </summary>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
             <label className="space-y-1">
-              <span className="text-muted">事件确切日期（若知道具体哪一天）</span>
+              <span className="font-mono text-[11px] text-ink-muted">
+                事件确切日期
+              </span>
               <input
                 type="date"
                 value={eventDate}
@@ -628,12 +636,14 @@ export function PostEditor({
                   setEventDate(e.target.value);
                   setDirty(true);
                 }}
-                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                className="w-full border-b border-border bg-transparent py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-muted">模糊发生时间（如 2026 年某个下午）</span>
+              <span className="font-mono text-[11px] text-ink-muted">
+                模糊发生时间（如 2026 年某个下午）
+              </span>
               <input
                 type="text"
                 value={eventFuzzyDate}
@@ -641,13 +651,15 @@ export function PostEditor({
                   setEventFuzzyDate(e.target.value);
                   setDirty(true);
                 }}
-                placeholder="只记得大致时段时填写，无需造假日期"
-                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-accent focus:outline-none"
+                placeholder="只记得大致时段时填写"
+                className="w-full border-b border-border bg-transparent py-1 text-xs text-foreground placeholder:text-ink-muted/50 focus:border-accent focus:outline-none"
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-muted">讲述 / 回忆日期</span>
+              <span className="font-mono text-[11px] text-ink-muted">
+                讲述 / 回忆日期
+              </span>
               <input
                 type="date"
                 value={toldDate}
@@ -655,11 +667,11 @@ export function PostEditor({
                   setToldDate(e.target.value);
                   setDirty(true);
                 }}
-                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
+                className="w-full border-b border-border bg-transparent py-1 font-mono text-xs text-foreground focus:border-accent focus:outline-none"
               />
             </label>
 
-            <label className="flex items-center gap-2 self-end pb-1.5 cursor-pointer text-foreground">
+            <label className="flex items-center gap-2 self-end pb-1 cursor-pointer text-foreground">
               <input
                 type="checkbox"
                 checked={starred}
@@ -669,20 +681,20 @@ export function PostEditor({
                 }}
                 className="accent-accent"
               />
-              <span>★ 标记为特别珍藏</span>
+              <span className="font-serif text-xs">★ 标记为特别珍藏</span>
             </label>
           </div>
         </details>
       </div>
 
-      {/* 写作工具栏 + 视图切换 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-[10px] border border-b-0 border-border bg-surface-subtle/70 px-3 py-2">
-        <div className="flex flex-wrap items-center gap-1">
+      {/* 极简细线工具栏 + 双页视图切换 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border py-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             title="插入二级标题"
             onClick={() => insertAtCursor("\n## ", "", "小节标题")}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Heading2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">标题</span>
@@ -691,7 +703,7 @@ export function PostEditor({
             type="button"
             title="加粗"
             onClick={() => insertAtCursor("**", "**", "重点文字")}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Bold className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -699,7 +711,7 @@ export function PostEditor({
             type="button"
             title="引用"
             onClick={() => insertAtCursor("\n> ", "", "引用内容")}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Quote className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -709,7 +721,7 @@ export function PostEditor({
             onClick={() =>
               insertAtCursor("\n> [!TIP] 思考批注\n> ", "\n", "写下核心顿悟或踩坑小结")
             }
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-accent cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <span>批注</span>
           </button>
@@ -719,7 +731,7 @@ export function PostEditor({
             onClick={() =>
               insertAtCursor("\n```python\n", "\n```\n", "# 在此粘贴代码")
             }
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">代码</span>
@@ -730,12 +742,12 @@ export function PostEditor({
             onClick={() =>
               insertAtCursor("\n$$\n", "\n$$\n", "G(s) = \\frac{1}{s + 1}")
             }
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <Sigma className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">公式</span>
           </button>
-          <span className="mx-1 h-4 w-px bg-border" aria-hidden="true" />
+          <span className="mx-1 h-3.5 w-px bg-border" aria-hidden="true" />
           <input
             ref={fileInputRef}
             type="file"
@@ -751,24 +763,24 @@ export function PostEditor({
             disabled={uploading}
             title="上传图片（也支持直接粘贴截图或拖入编辑区）"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-accent disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 px-2 text-xs text-ink-muted transition-colors hover:text-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
           >
             <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{uploading ? "上传中…" : "上传图片"}</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <span className="hidden font-mono md:inline">{wordCount} 字</span>
-          <div className="inline-flex rounded-md border border-border bg-surface p-0.5">
+        <div className="flex items-center gap-4 font-mono text-xs text-ink-muted">
+          <span className="hidden md:inline">{wordCount} 字</span>
+          <div className="inline-flex items-center gap-3">
             <button
               type="button"
               onClick={() => setViewMode("write")}
               title="仅写作"
-              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer ${
+              className={`inline-flex items-center gap-1 border-b pb-0.5 transition-colors cursor-pointer ${
                 viewMode === "write"
-                  ? "bg-surface-subtle text-foreground font-medium"
-                  : "text-muted hover:text-foreground"
+                  ? "border-accent font-semibold text-foreground"
+                  : "border-transparent text-ink-muted hover:text-foreground"
               }`}
             >
               <PenLine className="h-3 w-3" aria-hidden="true" />
@@ -777,24 +789,24 @@ export function PostEditor({
             <button
               type="button"
               onClick={() => setViewMode("split")}
-              title="左右分栏"
-              className={`hidden items-center gap-1 rounded px-2 py-0.5 lg:inline-flex cursor-pointer ${
+              title="左右双页"
+              className={`hidden items-center gap-1 border-b pb-0.5 transition-colors lg:inline-flex cursor-pointer ${
                 viewMode === "split"
-                  ? "bg-surface-subtle text-foreground font-medium"
-                  : "text-muted hover:text-foreground"
+                  ? "border-accent font-semibold text-foreground"
+                  : "border-transparent text-ink-muted hover:text-foreground"
               }`}
             >
               <Columns2 className="h-3 w-3" aria-hidden="true" />
-              分栏
+              双页
             </button>
             <button
               type="button"
               onClick={() => setViewMode("preview")}
               title="仅预览"
-              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 cursor-pointer ${
+              className={`inline-flex items-center gap-1 border-b pb-0.5 transition-colors cursor-pointer ${
                 viewMode === "preview"
-                  ? "bg-surface-subtle text-foreground font-medium"
-                  : "text-muted hover:text-foreground"
+                  ? "border-accent font-semibold text-foreground"
+                  : "border-transparent text-ink-muted hover:text-foreground"
               }`}
             >
               <Eye className="h-3 w-3" aria-hidden="true" />
@@ -804,13 +816,13 @@ export function PostEditor({
         </div>
       </div>
 
-      {/* 左右分栏主体 */}
+      {/* 摊开式宣纸左右双页稿纸（中缝 1px 细线，无厚重卡片边框） */}
       <div
-        className={`-mt-5 grid overflow-hidden rounded-b-[10px] border border-border bg-surface ${
+        className={`-mt-5 grid border-b border-border ${
           viewMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
         }`}
       >
-        {/* 左侧 Markdown 输入区 */}
+        {/* 左页：专注 Markdown 落笔 */}
         {viewMode !== "preview" && (
           <div
             className={`flex flex-col ${
@@ -829,30 +841,34 @@ export function PostEditor({
               onKeyDown={handleTextareaKeyDown}
               placeholder="在此静心落笔（支持 Markdown、$行内公式$、$$公式块$$、代码块；可直接 Ctrl+V 粘贴截图上传，Ctrl+S 保存）…"
               aria-label="文章正文 Markdown"
-              className="min-h-[540px] w-full flex-1 resize-y bg-transparent p-5 font-mono text-sm leading-7 text-foreground placeholder:text-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+              className="min-h-[540px] w-full flex-1 resize-y bg-transparent py-5 pr-5 pl-1 font-mono text-sm leading-7 text-foreground placeholder:text-ink-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
             />
           </div>
         )}
 
-        {/* 右侧实时渲染预览区 */}
+        {/* 右页：实时成稿预览 */}
         {viewMode !== "write" && (
-          <div className="min-h-[540px] overflow-y-auto bg-background/40 p-6">
+          <div
+            className={`min-h-[540px] overflow-y-auto py-5 ${
+              viewMode === "split" ? "lg:pl-7 lg:pr-2" : "px-1"
+            }`}
+          >
             {previewHtml ? (
               <div
                 className="prose-gewu"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             ) : (
-              <p className="py-12 text-center text-sm text-muted/70">
-                实时预览区：在左侧输入 Markdown，公式、代码块与配图将同步呈现。
+              <p className="py-16 text-center font-serif text-sm text-ink-muted/70">
+                右页实时成稿：在左页落笔 Markdown，公式、代码块与配图将同步呈现。
               </p>
             )}
           </div>
         )}
       </div>
 
-      <p className="text-right text-[11px] text-muted">
-        快捷键：Ctrl+S 保存 · Tab 缩进 · 直接粘贴或拖入图片自动上传（单张 ≤ 4MB）
+      <p className="text-right font-mono text-[11px] text-ink-muted">
+        Ctrl+S 保存 · Tab 缩进 · 直接粘贴或拖入图片自动上传（单张 ≤ 4MB）
       </p>
     </div>
   );

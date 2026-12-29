@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { VerticalMomentsView } from "@/components/vertical/VerticalMomentsView";
 import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
-import { getContentRepository, type MomentVisibility } from "@/lib/content";
+import type { MomentVisibility } from "@/lib/content";
+import { readMoments, readProfile } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,9 @@ export default async function MomentsPage() {
     ? ["public", "private"]
     : ["public"];
 
-  const repo = getContentRepository();
   const [profile, moments] = await Promise.all([
-    repo.getProfile(),
-    repo.listMoments(allowedMomentVisibilities),
+    readProfile(),
+    readMoments(allowedMomentVisibilities),
   ]);
 
   return (

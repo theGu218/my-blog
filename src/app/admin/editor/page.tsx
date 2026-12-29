@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PostEditor } from "@/components/PostEditor";
-import { getOwnerSession } from "@/lib/auth/server";
+import { VerticalShell } from "@/components/vertical/VerticalShell";
+import { getOwnerSession, getViewerContext } from "@/lib/auth/server";
 import {
   assertValidSlug,
   getContentRepository,
   type Post,
   type PostVisibility,
 } from "@/lib/content";
+import { readPosts, readProfile } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "写作台",
+  title: "落笔写作台",
 };
 
 interface EditorPageProps {
@@ -38,17 +40,23 @@ function todayIsoDate(): string {
 export default async function AdminEditorPage({
   searchParams,
 }: EditorPageProps) {
-  const session = await getOwnerSession();
+  const [session, viewer, sp] = await Promise.all([
+    getOwnerSession(),
+    getViewerContext(),
+    searchParams,
+  ]);
   if (!session) {
     redirect("/admin");
   }
 
-  const sp = await searchParams;
   const rawSlug = firstParam(sp.slug);
   const rawVis = firstParam(sp.visibility);
 
   const repo = getContentRepository();
-  const allPosts = await repo.listPosts(["public", "private", "draft"]);
+  const [profile, allPosts] = await Promise.all([
+    readProfile(),
+    readPosts(["public", "private", "draft"]),
+  ]);
   const existingCategories = [
     ...new Set(["思考", "随笔", "学习笔记", ...allPosts.map((p) => p.category)]),
   ];
@@ -68,10 +76,19 @@ export default async function AdminEditorPage({
   }
 
   return (
-    <PostEditor
-      initialPost={initialPost}
-      existingCategories={existingCategories}
-      todayDate={todayIsoDate()}
-    />
+    <VerticalShell
+      siteTitle={profile.siteTitle}
+      authorName={profile.name}
+      isAuthenticatedOwner={viewer.isAuthenticatedOwner}
+      isVisitorPreview={viewer.isVisitorPreview}
+      isOwner={viewer.isOwner}
+      wide
+    >
+      <PostEditor
+        initialPost={initialPost}
+        existingCategories={existingCategories}
+        todayDate={todayIsoDate()}
+      />
+    </VerticalShell>
   );
 }

@@ -82,13 +82,15 @@ export function QiushuiBanner({
     let rafId: number | null = null;
     let inView = true;
     let t = 0;
+    let lastTs = 0;
 
     const isDarkNow = () =>
       document.documentElement.classList.contains("dark") ||
       document.documentElement.getAttribute("data-theme") === "dark";
 
     const drawFrame = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // 限制 DPR 上限至 1.25，显著降低高分屏每帧像素填充负担
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       const w = canvas.clientWidth || 900;
       const h = canvas.clientHeight || 380;
       if (w === 0 || h === 0) return;
@@ -228,14 +230,17 @@ export function QiushuiBanner({
       }
     };
 
-    const tick = () => {
-      drawFrame();
-      t += 0.012;
+    const tick = (ts: number) => {
       rafId = requestAnimationFrame(tick);
+      // 限频约 26fps，画幅本身为慢速水墨波动，降低主线程与 GPU 压力
+      if (document.hidden || ts - lastTs < 38) return;
+      lastTs = ts;
+      drawFrame();
+      t += 0.024;
     };
 
     const start = () => {
-      if (rafId === null && inView && !reduced) {
+      if (rafId === null && inView && !reduced && !document.hidden) {
         rafId = requestAnimationFrame(tick);
       }
     };
@@ -244,6 +249,16 @@ export function QiushuiBanner({
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop();
+      } else if (inView) {
+        lastTs = 0;
+        drawFrame();
+        start();
       }
     };
 
@@ -277,12 +292,14 @@ export function QiushuiBanner({
 
     const onResize = () => drawFrame();
     window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       stop();
       io?.disconnect();
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [bannerUrl, pauseOffscreen]);
 

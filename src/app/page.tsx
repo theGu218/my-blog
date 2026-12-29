@@ -6,10 +6,14 @@ import {
 import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
 import {
-  getContentRepository,
   getPostTimelineInfo,
   type MomentVisibility,
 } from "@/lib/content";
+import {
+  readMoments,
+  readPostsWithContent,
+  readProfile,
+} from "@/lib/content/cached-read";
 import {
   buildBlogWritingCalendar,
   countPlainWords,
@@ -60,11 +64,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     ? ["public", "private"]
     : ["public"];
 
-  const repo = getContentRepository();
   const [profile, fullPosts, moments] = await Promise.all([
-    repo.getProfile(),
-    repo.listPostsWithContent(allowedVisibilities),
-    repo.listMoments(allowedMomentVisibilities),
+    readProfile(),
+    readPostsWithContent(allowedVisibilities),
+    readMoments(allowedMomentVisibilities),
   ]);
 
   const ghUsername = resolveGitHubUsername(profile.links);

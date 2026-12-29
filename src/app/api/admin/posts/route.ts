@@ -7,6 +7,7 @@ import {
   normalizeSlug,
   type PostVisibility,
 } from "@/lib/content";
+import { invalidatePostsCache } from "@/lib/content/cached-read";
 
 export const dynamic = "force-dynamic";
 
@@ -151,6 +152,8 @@ export async function POST(request: Request) {
       content,
     });
 
+    invalidatePostsCache();
+
     return NextResponse.json(
       { ok: true, post: saved },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },
@@ -205,6 +208,9 @@ export async function DELETE(request: Request) {
   try {
     const repo = getContentRepository();
     const deleted = await repo.deletePost(slug, body.visibility);
+    if (deleted) {
+      invalidatePostsCache();
+    }
     return NextResponse.json(
       { ok: true, deleted },
       { status: 200, headers: { "Cache-Control": "private, no-store" } },

@@ -154,7 +154,6 @@ export function VerticalProjectsView({
     <div>
       <VerticalPageHeader
         title="项目"
-        hint="多宝格陈列 · 状态作印签 · 封面点击放大"
         lede="安放亲手做过的小作品、课程仿真实验与技术折腾记录。格位共享细线格壁，无圆角无阴影。"
       />
 
