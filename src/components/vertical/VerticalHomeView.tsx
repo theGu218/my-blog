@@ -839,6 +839,89 @@ export function VerticalHomeView({
               </div>
             ))}
           </div>
+
+          {/* 可选：公开文章 Giscus 表情共鸣与评论配置 */}
+          <details
+            open={Boolean(draft.giscus?.repo)}
+            className="border-t border-border pt-4 text-xs"
+          >
+            <summary className="cursor-pointer select-none font-medium text-foreground">
+              公开文章评论与表情共鸣设置（Giscus · 可选，留空则不开启）
+            </summary>
+            <p className="mt-1.5 text-muted">
+              前往 <code className="font-mono">giscus.app/zh-CN</code> 选择公开仓库后填入 4 项参数即可（私密文章与草稿物理隔离，绝不加载）。
+            </p>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <input
+                type="text"
+                value={draft.giscus?.repo ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    giscus: {
+                      repo: e.target.value,
+                      repoId: prev.giscus?.repoId ?? "",
+                      category: prev.giscus?.category ?? "",
+                      categoryId: prev.giscus?.categoryId ?? "",
+                    },
+                  }))
+                }
+                placeholder="公开仓库（如 theGu218/my-blog-comments）"
+                className="border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+              />
+              <input
+                type="text"
+                value={draft.giscus?.repoId ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    giscus: {
+                      repo: prev.giscus?.repo ?? "",
+                      repoId: e.target.value,
+                      category: prev.giscus?.category ?? "",
+                      categoryId: prev.giscus?.categoryId ?? "",
+                    },
+                  }))
+                }
+                placeholder="data-repo-id"
+                className="border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+              />
+              <input
+                type="text"
+                value={draft.giscus?.category ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    giscus: {
+                      repo: prev.giscus?.repo ?? "",
+                      repoId: prev.giscus?.repoId ?? "",
+                      category: e.target.value,
+                      categoryId: prev.giscus?.categoryId ?? "",
+                    },
+                  }))
+                }
+                placeholder="Discussion 分类名"
+                className="border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+              />
+              <input
+                type="text"
+                value={draft.giscus?.categoryId ?? ""}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    giscus: {
+                      repo: prev.giscus?.repo ?? "",
+                      repoId: prev.giscus?.repoId ?? "",
+                      category: prev.giscus?.category ?? "",
+                      categoryId: e.target.value,
+                    },
+                  }))
+                }
+                placeholder="data-category-id"
+                className="border border-border bg-background px-2.5 py-1.5 font-mono text-xs text-foreground"
+              />
+            </div>
+          </details>
         </section>
       )}
 
@@ -1065,7 +1148,7 @@ export function VerticalHomeView({
             </small>
           </h2>
           <Link
-            href="/sandbox/study"
+            href="/study"
             className="font-mono text-xs text-accent transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             进入书房 →
