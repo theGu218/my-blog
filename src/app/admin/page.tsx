@@ -34,18 +34,18 @@ function firstParam(val: string | string[] | undefined): string {
   return val ?? "";
 }
 
-const VISIBILITY_BADGE = {
+const VISIBILITY_TEXT = {
   public: {
     label: "公开",
-    className: "border-border text-muted",
+    className: "text-ink-muted",
   },
   private: {
     label: "私密",
-    className: "border-accent/40 bg-accent/10 text-accent",
+    className: "text-accent",
   },
   draft: {
     label: "草稿",
-    className: "border-border bg-surface-subtle text-muted",
+    className: "text-muted",
   },
 } as const;
 
@@ -69,9 +69,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
     return (
       <div className="mx-auto max-w-md space-y-6 py-8">
-        <div className="rounded-xl border border-border bg-surface p-8 space-y-6">
+        <div className="qs-bento-card p-8 space-y-6">
           <div className="space-y-2 text-center">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface-subtle text-accent">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-border text-accent">
               <Lock className="h-4 w-4" aria-hidden="true" />
             </div>
             <h1 className="font-serif text-xl font-semibold text-foreground">
@@ -85,7 +85,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-lg border border-red-300/60 bg-red-50/70 px-4 py-3 text-xs leading-6 text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
+              className="border-l-2 border-red-500 pl-3 py-1 text-xs leading-6 text-red-800 dark:text-red-300"
             >
               {errorMessage}
             </div>
@@ -93,10 +93,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
           <a
             href="/api/auth/login"
-            className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`flex w-full items-center justify-center gap-2 rounded-[3px] px-4 py-2.5 text-sm font-medium transition-colors ${
               configStatus.ready
                 ? "bg-foreground text-background hover:opacity-90"
-                : "pointer-events-none bg-surface-subtle text-muted"
+                : "pointer-events-none border border-border text-muted"
             }`}
             aria-disabled={!configStatus.ready}
           >
@@ -104,7 +104,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           </a>
 
           {!configStatus.ready && (
-            <div className="rounded-lg border border-dashed border-border bg-surface-subtle/60 p-4 text-xs leading-6 text-muted">
+            <div className="border border-dashed border-border p-4 text-xs leading-6 text-muted">
               <p className="font-medium text-foreground">
                 本地尚未填写登录环境变量
               </p>
@@ -165,10 +165,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <Link
             href="/admin/editor"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-2 text-xs font-medium text-background transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
           >
             <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
             写新札记
@@ -176,7 +176,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
           <form method="post" action="/api/auth/logout">
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs text-muted transition-colors hover:border-foreground/40 hover:text-foreground cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-border px-3 py-1.5 text-xs text-muted transition-colors hover:border-line-strong hover:text-foreground cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               退出登录
@@ -185,8 +185,8 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         </div>
       </header>
 
-      {/* 状态筛选标签 */}
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      {/* 状态筛选标签：纯文字 + 1px 底线，与书房统一去方框 */}
+      <div className="flex flex-wrap items-center gap-6 border-b border-border pb-2 text-xs">
         {[
           { key: "", label: `全部 (${counts.all})` },
           { key: "public", label: `公开 (${counts.public})` },
@@ -198,10 +198,10 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             <Link
               key={tab.key || "all"}
               href={tab.key ? `/admin?filter=${tab.key}` : "/admin"}
-              className={`rounded-md border px-3 py-1.5 transition-colors ${
+              className={`-mb-[9px] border-b pb-2 font-mono transition-colors ${
                 active
-                  ? "border-accent bg-accent/10 font-medium text-accent"
-                  : "border-border text-muted hover:text-foreground"
+                  ? "border-accent font-semibold text-foreground"
+                  : "border-transparent text-ink-muted hover:text-foreground"
               }`}
             >
               {tab.label}
@@ -212,13 +212,13 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
       {/* 文章管理列表 */}
       {visiblePosts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border bg-surface/50 px-6 py-12 text-center text-sm text-muted">
+        <div className="py-12 text-center text-sm text-muted">
           当前分组暂无札记。
         </div>
       ) : (
-        <ul className="divide-y divide-border/70 border-y border-border/70">
+        <ul className="divide-y divide-border border-b border-border">
           {visiblePosts.map((post) => {
-            const badge = VISIBILITY_BADGE[post.visibility];
+            const badge = VISIBILITY_TEXT[post.visibility];
             const timeline = getPostTimelineInfo(post);
             return (
               <li
@@ -226,11 +226,9 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                 className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded border px-1.5 py-0.5 text-[11px] leading-none ${badge.className}`}
-                    >
-                      {badge.label}
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className={`font-mono text-xs ${badge.className}`}>
+                      [{badge.label}]
                     </span>
                     <Link
                       href={`/posts/${encodeURIComponent(post.slug)}`}
@@ -239,13 +237,11 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
                       {post.title}
                     </Link>
                     {post.starred && (
-                      <span className="text-xs text-amber-600 dark:text-amber-400">
-                        ★
-                      </span>
+                      <span className="text-xs text-accent">★</span>
                     )}
                     {post.source === "chatgpt" && (
-                      <span className="rounded border border-border px-1.5 py-0.5 text-[11px] leading-none text-muted">
-                        ChatGPT
+                      <span className="font-mono text-xs text-ink-muted">
+                        · 来自 ChatGPT
                       </span>
                     )}
                   </div>

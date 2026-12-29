@@ -52,10 +52,10 @@ export async function Footer() {
           <div className="flex flex-wrap items-center gap-5 text-muted">
             {isVisitorPreview && <ViewModeSwitch isVisitorPreview compact />}
             <Link
-              href="/"
+              href="/study"
               className="transition-colors hover:text-foreground"
             >
-              回到书房 →
+              前往书房 →
             </Link>
             <ScrollToTopButton />
           </div>

@@ -12,7 +12,10 @@ export function HeaderNavLinks() {
 
   const isActive = (href: string) => {
     if (href === "/") {
-      return pathname === "/" || pathname.startsWith("/posts/");
+      return pathname === "/";
+    }
+    if (href === "/study") {
+      return pathname === "/study" || pathname.startsWith("/posts/");
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };

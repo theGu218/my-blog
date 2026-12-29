@@ -413,12 +413,12 @@ export function PostEditor({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* 可见范围三段切换 */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* 可见范围三段纯文字底线切换 */}
           <div
             role="radiogroup"
             aria-label="文章可见范围"
-            className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs"
+            className="inline-flex items-center gap-3 text-xs font-mono"
           >
             {VISIBILITY_OPTIONS.map((opt) => {
               const active = visibility === opt.value;
@@ -433,12 +433,10 @@ export function PostEditor({
                     setVisibility(opt.value);
                     setDirty(true);
                   }}
-                  className={`rounded-md px-2.5 py-1 transition-colors cursor-pointer ${
+                  className={`border-b pb-0.5 transition-colors cursor-pointer ${
                     active
-                      ? opt.value === "private"
-                        ? "bg-accent text-white font-medium"
-                        : "bg-foreground text-background font-medium"
-                      : "text-muted hover:text-foreground"
+                      ? "border-accent font-semibold text-foreground"
+                      : "border-transparent text-ink-muted hover:text-foreground"
                   }`}
                 >
                   {opt.label}
@@ -451,7 +449,7 @@ export function PostEditor({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-[3px] border border-border px-2.5 py-1.5 text-xs text-muted transition-colors hover:border-red-400 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
               删除
@@ -462,7 +460,7 @@ export function PostEditor({
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-[3px] border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
             {saving ? "保存中…" : "保存"}
@@ -527,7 +525,7 @@ export function PostEditor({
       )}
 
       {/* 元信息表单 */}
-      <div className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <div className="qs-bento-card space-y-3 p-4 sm:p-5">
         <input
           type="text"
           value={title}
@@ -678,7 +676,7 @@ export function PostEditor({
       </div>
 
       {/* 写作工具栏 + 视图切换 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-xl border border-b-0 border-border bg-surface-subtle/70 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-[10px] border border-b-0 border-border bg-surface-subtle/70 px-3 py-2">
         <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
@@ -704,6 +702,16 @@ export function PostEditor({
             className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-foreground cursor-pointer"
           >
             <Quote className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            title="插入高亮思考批注框"
+            onClick={() =>
+              insertAtCursor("\n> [!TIP] 思考批注\n> ", "\n", "写下核心顿悟或踩坑小结")
+            }
+            className="inline-flex h-7 items-center gap-1 rounded px-2 text-xs text-muted hover:bg-surface hover:text-accent cursor-pointer"
+          >
+            <span>批注</span>
           </button>
           <button
             type="button"
@@ -798,7 +806,7 @@ export function PostEditor({
 
       {/* 左右分栏主体 */}
       <div
-        className={`-mt-5 grid overflow-hidden rounded-b-xl border border-border bg-surface ${
+        className={`-mt-5 grid overflow-hidden rounded-b-[10px] border border-border bg-surface ${
           viewMode === "split" ? "grid-cols-1 lg:grid-cols-2" : "grid-cols-1"
         }`}
       >

@@ -8,23 +8,31 @@
  * 亮色：温润宣纸 | 暗色：深夜台灯书房
  * ============================================================ */
 :root {
-  /* 亮色模式：温润宣纸 */
-  --bg-paper: #F6F4EF;
-  --bg-subtle: #EDEAE2;
-  --bg-header: rgba(246, 244, 239, 0.86);
+  /* 亮色模式：温润宣纸底 + 浅宣纸卡片层次 */
+  --bg-paper: #F3F0E8;
+  --bg-card: #FAF8F3;
+  --bg-subtle: #EAE5DA;
+  --bg-header: rgba(243, 240, 232, 0.88);
 
   --ink-primary: #1C1B18;
-  --ink-secondary: #6E6A61;
-  --ink-muted: #9A958A;
+  --ink-secondary: #68635A;
+  --ink-muted: #969084;
 
-  --line: rgba(28, 27, 24, 0.12);
-  --line-strong: rgba(28, 27, 24, 0.28);
+  --line: rgba(28, 27, 24, 0.11);
+  --line-strong: rgba(28, 27, 24, 0.25);
 
   --accent: #A83B2E; /* 克制朱砂红，仅用于高亮、当前态与极少量点缀 */
 
-  /* 兼容既有语义变量（全面去白盒子卡片，统一落于宣纸底） */
+  /* 正宗 GitHub 贡献绿格子五阶色值（日间宣纸适配） */
+  --gh-level-0: #E6E2D8;
+  --gh-level-1: #9BE9A8;
+  --gh-level-2: #40C463;
+  --gh-level-3: #30A14E;
+  --gh-level-4: #216E39;
+
+  /* 语义变量：页面落于宣纸底，Bento 模块卡片采用微亮浅宣纸拉开温和层次 */
   --background: var(--bg-paper);
-  --surface: var(--bg-paper);
+  --surface: var(--bg-card);
   --surface-subtle: var(--bg-subtle);
   --border: var(--line);
   --foreground: var(--ink-primary);
@@ -32,8 +40,8 @@
   --code-bg: var(--bg-subtle);
   --code-border: var(--line);
 
-  /* 字体分工 */
-  --font-serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  /* 字体分工（按需加载思源宋体 Web Font，断网平滑回退本地衬线） */
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -46,22 +54,30 @@
 
 [data-theme="dark"],
 html.dark {
-  /* 暗色模式：深夜台灯书房 */
-  --bg-paper: #141413;
-  --bg-subtle: #1D1D1B;
-  --bg-header: rgba(20, 20, 19, 0.86);
+  /* 暗色模式：深夜台灯书房 + 层次卡片 */
+  --bg-paper: #131311;
+  --bg-card: #1B1B18;
+  --bg-subtle: #24231F;
+  --bg-header: rgba(19, 19, 17, 0.88);
 
-  --ink-primary: #E8E5DD;
-  --ink-secondary: #9E998E;
-  --ink-muted: #6E6A61;
+  --ink-primary: #EAE6DD;
+  --ink-secondary: #A09A8E;
+  --ink-muted: #6E6A60;
 
-  --line: rgba(232, 229, 221, 0.12);
-  --line-strong: rgba(232, 229, 221, 0.28);
+  --line: rgba(234, 230, 221, 0.11);
+  --line-strong: rgba(234, 230, 221, 0.25);
 
-  --accent: #D46555;
+  --accent: #D86B5B;
+
+  /* 正宗 GitHub 贡献绿格子五阶色值（夜间书房适配） */
+  --gh-level-0: #252521;
+  --gh-level-1: #0E4429;
+  --gh-level-2: #006D32;
+  --gh-level-3: #26A641;
+  --gh-level-4: #39D353;
 
   --background: var(--bg-paper);
-  --surface: var(--bg-paper);
+  --surface: var(--bg-card);
   --surface-subtle: var(--bg-subtle);
   --border: var(--line);
   --foreground: var(--ink-primary);
@@ -72,7 +88,8 @@ html.dark {
 
 @theme inline {
   --color-background: var(--bg-paper);
-  --color-surface: var(--bg-paper);
+  --color-surface: var(--bg-card);
+  --color-card: var(--bg-card);
   --color-surface-subtle: var(--bg-subtle);
   --color-border: var(--line);
   --color-line-strong: var(--line-strong);
@@ -98,9 +115,30 @@ html[data-theme="dark"] {
 
 body {
   background-color: var(--bg-paper);
+  background-image: radial-gradient(rgba(28, 27, 24, 0.036) 1px, transparent 0);
+  background-size: 20px 20px;
   color: var(--ink-primary);
   font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
+}
+
+html.dark body,
+[data-theme="dark"] body {
+  background-image: radial-gradient(rgba(234, 230, 221, 0.03) 1px, transparent 0);
+}
+
+/* Bento 宣纸层次模块卡（外框温和清晰，内部不套冗余小色块） */
+.qs-bento-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  transition:
+    transform var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.qs-bento-card:hover {
+  border-color: var(--line-strong);
 }
 
 /* ============================================================
@@ -425,13 +463,83 @@ html.dark .qs-banner-static,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.35rem 0.9rem;
+  padding: 0.38rem 0.9rem;
   border-bottom: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   color: var(--ink-muted);
   text-transform: lowercase;
+}
+
+.prose-gewu .code-copy-btn {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background-color: var(--bg-card);
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.prose-gewu .code-copy-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Markdown 高亮批注框（> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING]） */
+.prose-gewu .qs-callout {
+  margin: 1.5em 0;
+  padding: 0.85rem 1.05rem;
+  border-radius: 4px;
+  border-left: 3px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 7%, var(--bg-card));
+}
+
+.prose-gewu .qs-callout-note {
+  border-left-color: var(--ink-secondary);
+  background-color: var(--bg-subtle);
+}
+
+.prose-gewu .qs-callout-warning,
+.prose-gewu .qs-callout-caution {
+  border-left-color: #b45309;
+  background-color: color-mix(in srgb, #d97706 8%, var(--bg-card));
+}
+
+.prose-gewu .qs-callout-title {
+  font-family: var(--font-serif);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 0.3rem;
+}
+
+.prose-gewu .qs-callout-note .qs-callout-title {
+  color: var(--ink-primary);
+}
+
+.prose-gewu .qs-callout-warning .qs-callout-title,
+.prose-gewu .qs-callout-caution .qs-callout-title {
+  color: #b45309;
+}
+
+html.dark .prose-gewu .qs-callout-warning .qs-callout-title,
+html.dark .prose-gewu .qs-callout-caution .qs-callout-title,
+[data-theme="dark"] .prose-gewu .qs-callout-warning .qs-callout-title,
+[data-theme="dark"] .prose-gewu .qs-callout-caution .qs-callout-title {
+  color: #f59e0b;
+}
+
+.prose-gewu .qs-callout-body p {
+  margin: 0.35em 0;
+  font-size: 0.9rem;
+  line-height: 1.75;
 }
 
 .prose-gewu .code-block pre {
@@ -460,6 +568,7 @@ html.dark .qs-banner-static,
   height: auto;
   border-radius: 3px;
   border: 1px solid var(--line);
+  cursor: zoom-in;
 }
 
 html.dark .prose-gewu .article-figure img,

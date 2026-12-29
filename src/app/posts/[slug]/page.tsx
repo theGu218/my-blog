@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, PenLine } from "lucide-react";
+import { ArticleEnhancer } from "@/components/ArticleEnhancer";
 import { ArticleToc } from "@/components/ArticleToc";
+import { GiscusComments } from "@/components/GiscusComments";
 import { RevealBlock, RevealHairline } from "@/components/RevealMotion";
 import { getViewerContext } from "@/lib/auth/server";
 import {
@@ -51,11 +53,23 @@ export default async function PostPage({ params }: PostPageProps) {
 
   const { isOwner, allowedVisibilities } = await getViewerContext();
   const repo = getContentRepository();
-  const post = await repo.getPost(slug, allowedVisibilities);
+  const [post, visiblePosts, profile] = await Promise.all([
+    repo.getPost(slug, allowedVisibilities),
+    repo.listPosts(allowedVisibilities),
+    repo.getProfile(),
+  ]);
   if (!post) notFound();
 
   const { html, toc } = renderMarkdown(post.content);
   const timeline = getPostTimelineInfo(post);
+
+  // 在当前视角允许的可见范围内定位上一篇（较早）与下一篇（较新），严防越权串联私密文章
+  const currentIdx = visiblePosts.findIndex((p) => p.slug === post.slug);
+  const newerPost = currentIdx > 0 ? visiblePosts[currentIdx - 1] : null;
+  const olderPost =
+    currentIdx >= 0 && currentIdx < visiblePosts.length - 1
+      ? visiblePosts[currentIdx + 1]
+      : null;
 
   return (
     <article className="relative mx-auto w-full max-w-[700px] pt-2">
@@ -64,7 +78,7 @@ export default async function PostPage({ params }: PostPageProps) {
         <RevealBlock className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
-              href="/"
+              href="/study"
               className="inline-flex items-center gap-1.5 font-mono text-xs text-muted transition-colors hover:text-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -102,7 +116,7 @@ export default async function PostPage({ params }: PostPageProps) {
             )}
             <span aria-hidden="true">·</span>
             <Link
-              href={`/?category=${encodeURIComponent(post.category)}`}
+              href={`/study?category=${encodeURIComponent(post.category)}`}
               className="transition-colors hover:text-accent"
             >
               {post.category}
@@ -133,7 +147,7 @@ export default async function PostPage({ params }: PostPageProps) {
               {post.tags.map((tag) => (
                 <Link
                   key={tag}
-                  href={`/?tag=${encodeURIComponent(tag)}`}
+                  href={`/study?tag=${encodeURIComponent(tag)}`}
                   className="transition-colors hover:text-accent"
                 >
                   #{tag}
@@ -146,31 +160,78 @@ export default async function PostPage({ params }: PostPageProps) {
         <RevealHairline />
       </header>
 
+      {/* 顶部阅读进度条 + 代码一键复制 + 正文图片高清灯箱 */}
+      <ArticleEnhancer containerId="gewu-article-body" />
+
       {/* 移动端顶部折叠目录 / 桌面端右侧悬浮目录 */}
       <ArticleToc items={toc} />
 
       {/* Markdown 正文 */}
       <RevealBlock delay={1}>
         <div
+          id="gewu-article-body"
           className="prose-gewu"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       </RevealBlock>
 
+      {/* 上一篇 / 下一篇串联卡片 */}
+      {(olderPost || newerPost) && (
+        <nav
+          aria-label="相邻札记导航"
+          className="mt-12 grid grid-cols-1 gap-3 border-t border-border pt-8 sm:grid-cols-2"
+        >
+          {olderPost ? (
+            <Link
+              href={`/posts/${encodeURIComponent(olderPost.slug)}`}
+              className="qs-bento-card block space-y-1 p-4 transition-colors hover:border-line-strong"
+            >
+              <span className="font-mono text-xs text-ink-muted">← 上一篇</span>
+              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground">
+                {olderPost.title}
+              </p>
+            </Link>
+          ) : (
+            <div className="hidden sm:block" />
+          )}
+
+          {newerPost ? (
+            <Link
+              href={`/posts/${encodeURIComponent(newerPost.slug)}`}
+              className="qs-bento-card block space-y-1 p-4 transition-colors hover:border-line-strong sm:text-right"
+            >
+              <span className="font-mono text-xs text-ink-muted">下一篇 →</span>
+              <p className="line-clamp-1 font-serif text-sm font-semibold text-foreground">
+                {newerPost.title}
+              </p>
+            </Link>
+          ) : null}
+        </nav>
+      )}
+
+      {/* 公开文章底部表情共鸣与评论区（私密文章与草稿物理隔离不挂载） */}
+      {post.visibility === "public" && (
+        <GiscusComments
+          config={profile.giscus}
+          term={post.slug}
+          isOwner={isOwner}
+        />
+      )}
+
       {/* 文末导航 */}
       <div className="mt-14 flex items-center justify-between border-t border-border pt-6 font-mono text-xs text-muted">
         <Link
-          href="/"
+          href="/study"
           className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           返回书房
         </Link>
         <Link
-          href="/about"
+          href="/"
           className="transition-colors hover:text-accent"
         >
-          前往扉页 →
+          返回主页 →
         </Link>
       </div>
     </article>

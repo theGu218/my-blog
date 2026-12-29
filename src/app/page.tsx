@@ -1,9 +1,21 @@
+import { redirect } from "next/navigation";
 import {
-  StudyWorkspace,
-  type StudyPostItem,
-} from "@/components/StudyWorkspace";
+  BentoHomeView,
+  type HomeRecentPost,
+} from "@/components/BentoHomeView";
 import { getViewerContext } from "@/lib/auth/server";
-import { getContentRepository, getPostTimelineInfo } from "@/lib/content";
+import {
+  getContentRepository,
+  getPostTimelineInfo,
+  type MomentVisibility,
+} from "@/lib/content";
+import {
+  buildBlogWritingCalendar,
+  countPlainWords,
+  fetchGitHubContributionCalendar,
+  pickMemoryEcho,
+  resolveGitHubUsername,
+} from "@/lib/github-contributions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,40 +33,76 @@ function firstParam(val: string | string[] | undefined): string {
   return val ?? "";
 }
 
-function toPlainSearchText(markdown: string): string {
-  return markdown
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/[*_`>~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const [{ isAuthenticatedOwner, isVisitorPreview, isOwner, allowedVisibilities }, sp] =
-    await Promise.all([getViewerContext(), searchParams]);
+  const sp = await searchParams;
+  const q = firstParam(sp.q);
+  const category = firstParam(sp.category);
+  const tag = firstParam(sp.tag);
+  const year = firstParam(sp.year);
 
+  // 兼容旧版首页筛选书签与外链，自动平滑跳转至 /study 书房时间轴
+  if (q || category || tag || year) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (category) params.set("category", category);
+    if (tag) params.set("tag", tag);
+    if (year) params.set("year", year);
+    redirect(`/study?${params.toString()}`);
+  }
+
+  const { isOwner, allowedVisibilities } = await getViewerContext();
+  const allowedMomentVisibilities: MomentVisibility[] = isOwner
+    ? ["public", "private"]
+    : ["public"];
   const repo = getContentRepository();
-  const fullPosts = await repo.listPostsWithContent(allowedVisibilities);
+  const [profile, fullPosts, moments] = await Promise.all([
+    repo.getProfile(),
+    repo.listPostsWithContent(allowedVisibilities),
+    repo.listMoments(allowedMomentVisibilities),
+  ]);
 
-  const studyPosts: StudyPostItem[] = fullPosts.map(({ content, ...summary }) => ({
-    ...summary,
-    timeline: getPostTimelineInfo(summary),
-    plainBody: toPlainSearchText(content),
+  const ghUsername = resolveGitHubUsername(profile.links);
+  const githubCalendar = await fetchGitHubContributionCalendar({
+    username: ghUsername,
+  });
+
+  const momentWritingRecords = moments.map((m) => ({
+    date: m.createdAt.slice(0, 10),
+    words: countPlainWords(m.content),
+  }));
+  const writingCalendar = buildBlogWritingCalendar(
+    fullPosts,
+    momentWritingRecords,
+  );
+  const summaries = fullPosts.map(({ content: _c, ...summary }) => {
+    void _c;
+    return summary;
+  });
+  const memoryEcho = pickMemoryEcho(summaries);
+
+  const recentPosts: HomeRecentPost[] = summaries.slice(0, 3).map((post) => ({
+    ...post,
+    timeline: getPostTimelineInfo(post),
   }));
 
+  const visibleProfile = isOwner
+    ? profile
+    : {
+        ...profile,
+        sections: profile.sections.filter((s) => s.items.length > 0),
+        photos: profile.photos ?? [],
+      };
+
   return (
-    <StudyWorkspace
-      posts={studyPosts}
-      isAuthenticatedOwner={isAuthenticatedOwner}
-      isVisitorPreview={isVisitorPreview}
+    <BentoHomeView
+      initialProfile={visibleProfile}
       isOwner={isOwner}
-      initialQuery={firstParam(sp.q)}
-      initialCategory={firstParam(sp.category)}
-      initialTag={firstParam(sp.tag)}
-      initialYear={firstParam(sp.year)}
+      githubCalendar={githubCalendar}
+      writingCalendar={writingCalendar}
+      memoryEcho={memoryEcho}
+      recentPosts={recentPosts}
+      allVisibleSlugs={summaries.map((p) => p.slug)}
+      recentMoments={moments.slice(0, 2)}
     />
   );
 }

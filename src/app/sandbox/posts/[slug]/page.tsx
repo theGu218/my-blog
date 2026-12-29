@@ -119,7 +119,7 @@ export default async function SandboxPostPage({
 
       <footer className="mt-12 border-t border-border/80 pt-6 text-sm text-muted">
         <Link
-          href="/"
+          href="/study"
           className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

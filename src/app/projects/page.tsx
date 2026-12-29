@@ -10,10 +10,18 @@ export const metadata: Metadata = {
 };
 
 export default async function ProjectsPage() {
-  const [{ isOwner }, profile] = await Promise.all([
-    getViewerContext(),
-    getContentRepository().getProfile(),
+  const { isOwner, allowedVisibilities } = await getViewerContext();
+  const repo = getContentRepository();
+  const [profile, posts] = await Promise.all([
+    repo.getProfile(),
+    repo.listPosts(allowedVisibilities),
   ]);
 
-  return <ProjectsView initialProfile={profile} isOwner={isOwner} />;
+  return (
+    <ProjectsView
+      initialProfile={profile}
+      isOwner={isOwner}
+      availablePosts={posts.map((p) => ({ slug: p.slug, title: p.title }))}
+    />
+  );
 }

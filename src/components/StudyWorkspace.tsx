@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Search, SlidersHorizontal, Star, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Search, Shuffle, SlidersHorizontal, Star, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { PostSummary, PostTimelineInfo } from "@/lib/content";
 import { RevealBlock, RevealHairline } from "./RevealMotion";
@@ -69,6 +70,7 @@ export function StudyWorkspace({
   initialTag = "",
   initialYear = "",
 }: StudyWorkspaceProps) {
+  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [viewMode, setViewMode] = useState<"timeline" | "compact">("timeline");
   const [filter, setFilter] = useState<FilterKind>(() => {
@@ -188,6 +190,13 @@ export function StudyWorkspace({
   }, [filter]);
 
   const hasActiveFilter = filter.type !== "all" || query.trim() !== "";
+
+  const handleRandomWalk = () => {
+    const pool = filteredPosts.length > 0 ? filteredPosts : posts;
+    if (pool.length === 0) return;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    router.push(`/posts/${encodeURIComponent(picked.slug)}`);
+  };
 
   const renderSidebarMenu = () => {
     const itemBtn = (
@@ -386,12 +395,26 @@ export function StudyWorkspace({
               )}
             </div>
 
-            {/* 纯文字 + 细底线视图切换（彻底去白灰盒子） */}
+            {/* 随机漫步 + 纯文字细底线视图切换（彻底去白灰盒子） */}
             <div
               role="group"
               aria-label="视图切换"
               className="flex items-center gap-5 text-xs"
             >
+              {posts.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleRandomWalk}
+                    className="inline-flex items-center gap-1 pb-1 font-mono text-accent transition-opacity hover:opacity-80 cursor-pointer"
+                    title="随机翻阅一篇可见札记"
+                  >
+                    <Shuffle className="h-3 w-3" aria-hidden="true" />
+                    <span>随机漫步</span>
+                  </button>
+                  <span className="h-3 w-px bg-border" aria-hidden="true" />
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setViewMode("timeline")}
