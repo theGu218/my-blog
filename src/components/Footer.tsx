@@ -35,7 +35,7 @@ export async function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-6 text-xs text-ink-muted sm:py-8">
           <div className="flex flex-wrap items-center gap-2">
             <span>
-              © 2026 {authorName} · {siteTitle}
+              © {new Date().getFullYear()} {authorName} · {siteTitle}
             </span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">公开札记 {publicCount} 篇</span>
