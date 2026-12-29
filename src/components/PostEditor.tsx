@@ -829,7 +829,7 @@ export function PostEditor({
               onKeyDown={handleTextareaKeyDown}
               placeholder="在此静心落笔（支持 Markdown、$行内公式$、$$公式块$$、代码块；可直接 Ctrl+V 粘贴截图上传，Ctrl+S 保存）…"
               aria-label="文章正文 Markdown"
-              className="min-h-[540px] w-full flex-1 resize-y bg-transparent p-5 font-mono text-sm leading-7 text-foreground placeholder:text-muted/50 focus:outline-none"
+              className="min-h-[540px] w-full flex-1 resize-y bg-transparent p-5 font-mono text-sm leading-7 text-foreground placeholder:text-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
             />
           </div>
         )}

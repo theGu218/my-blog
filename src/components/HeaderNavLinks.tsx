@@ -28,7 +28,8 @@ export function HeaderNavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`relative py-1 transition-colors ${
+            aria-current={active ? "page" : undefined}
+            className={`relative py-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               active
                 ? "font-medium text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent"
                 : "text-muted hover:text-foreground"

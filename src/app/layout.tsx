@@ -34,12 +34,15 @@ const themeInitScript = `
   try {
     var saved = window.localStorage.getItem('gewu-theme');
     var useDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var meta = document.querySelector('meta[name="theme-color"]');
     if (useDark) {
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
+      if (meta) meta.setAttribute('content', '#131311');
     } else {
       document.documentElement.classList.remove('dark');
       document.documentElement.setAttribute('data-theme', 'light');
+      if (meta) meta.setAttribute('content', '#F3F0E8');
     }
   } catch (e) {}
 })();
@@ -53,6 +56,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning className="h-full antialiased">
       <head>
+        <meta name="theme-color" content="#F3F0E8" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -67,8 +71,17 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[3px] focus:border focus:border-accent focus:bg-background focus:px-3 focus:py-1.5 focus:font-mono focus:text-xs focus:text-foreground focus:outline-none"
+        >
+          跳转到正文
+        </a>
         <Header />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-10 has-[.study-wide]:max-w-5xl has-[.editor-wide]:max-w-6xl">
+        <main
+          id="main"
+          className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-10 has-[.study-wide]:max-w-5xl has-[.vertical-wide]:max-w-[1136px] has-[.editor-wide]:max-w-6xl"
+        >
           {children}
         </main>
         <Footer />

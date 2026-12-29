@@ -22,6 +22,10 @@ import { normalizeMediaUrl } from "@/lib/markdown-render";
 import { ContributionHeatmap } from "./ContributionHeatmap";
 import { QiushuiBanner } from "./QiushuiBanner";
 import { RevealBlock } from "./RevealMotion";
+import {
+  VerticalLightbox,
+  type LightboxImageItem,
+} from "./vertical/VerticalLightbox";
 
 export interface HomeRecentPost extends PostSummary {
   timeline: PostTimelineInfo;
@@ -92,7 +96,11 @@ export function BentoHomeView({
   const [uploadingTarget, setUploadingTarget] = useState<
     "avatar" | "banner" | "photo" | null
   >(null);
-  const [lightboxPhoto, setLightboxPhoto] = useState<ProfilePhoto | null>(null);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+  const [lightboxState, setLightboxState] = useState<{
+    item: LightboxImageItem;
+    trigger: HTMLElement | null;
+  } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
@@ -142,6 +150,7 @@ export function BentoHomeView({
       const path = await uploadPublicImage(file);
       if (path) {
         setDraft((prev) => ({ ...prev, avatarUrl: path }));
+        setAvatarBroken(false);
         setFeedback({
           type: "success",
           text: "头像已上传，点「保存主页」后生效。",
@@ -235,6 +244,7 @@ export function BentoHomeView({
       }
       setProfile(json.profile);
       setDraft(structuredClone(json.profile));
+      setAvatarBroken(false);
       setEditing(false);
       setFeedback({ type: "success", text: "主页信息已保存生效。" });
       router.refresh();
@@ -921,23 +931,27 @@ export function BentoHomeView({
         </section>
       )}
 
-      {/* 第一行：主名片与近况(7列) + 动态秋水画幅与留存相纸(5列) */}
-      <RevealBlock className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* 第一行：主名片与近况(7列) + 动态秋水画幅与留存相纸(5列)；items-start 避免无照片时右卡被拉伸留白 */}
+      <RevealBlock className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         <section className="qs-bento-card flex flex-col justify-between space-y-5 p-6 lg:col-span-7">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3.5">
-                {resolvedAvatar ? (
+                {resolvedAvatar && !avatarBroken ? (
                   <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-border">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={resolvedAvatar}
                       alt={profile.name}
+                      onError={() => setAvatarBroken(true)}
                       className="h-full w-full object-cover"
                     />
                   </div>
                 ) : (
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong font-serif text-base font-semibold text-accent">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong font-serif text-base font-semibold text-accent"
+                  >
                     {(profile.name.trim() || "顾").slice(0, 1)}
                   </div>
                 )}
@@ -1057,12 +1071,23 @@ export function BentoHomeView({
                   const imgSrc = normalizeMediaUrl(photo.url);
                   if (!imgSrc) return null;
                   return (
-                    <figure
+                    <button
                       key={photo.id || idx}
-                      onClick={() => setLightboxPhoto(photo)}
-                      className="cursor-zoom-in space-y-1.5"
+                      type="button"
+                      onClick={(e) =>
+                        setLightboxState({
+                          item: {
+                            src: imgSrc,
+                            caption: photo.caption,
+                            date: photo.date,
+                          },
+                          trigger: e.currentTarget,
+                        })
+                      }
+                      aria-label={`放大查看相纸：${photo.caption}`}
+                      className="cursor-zoom-in space-y-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
-                      <div className="aspect-[16/10] w-full overflow-hidden rounded-[3px] border border-border bg-surface-subtle">
+                      <span className="block aspect-[16/10] w-full overflow-hidden rounded-[3px] border border-border bg-surface-subtle">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={imgSrc}
@@ -1070,11 +1095,11 @@ export function BentoHomeView({
                           loading="lazy"
                           className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
                         />
-                      </div>
-                      <figcaption className="truncate font-serif text-xs text-muted">
+                      </span>
+                      <span className="block truncate font-serif text-xs text-muted">
                         {photo.caption}
-                      </figcaption>
-                    </figure>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -1431,49 +1456,12 @@ export function BentoHomeView({
         </section>
       </RevealBlock>
 
-      {/* 相纸照片高清灯箱 */}
-      {lightboxPhoto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightboxPhoto.caption}
-          onClick={() => setLightboxPhoto(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl overflow-hidden rounded-[6px] border border-line-strong bg-background"
-          >
-            <div className="flex max-h-[70vh] items-center justify-center bg-surface-subtle p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={normalizeMediaUrl(lightboxPhoto.url)}
-                alt={lightboxPhoto.caption}
-                className="max-h-[65vh] max-w-full rounded-[2px] object-contain"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-4 border-t border-border px-5 py-3.5">
-              <div className="min-w-0">
-                <p className="truncate font-serif text-sm text-foreground">
-                  {lightboxPhoto.caption}
-                </p>
-                {lightboxPhoto.date && (
-                  <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                    {lightboxPhoto.date}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setLightboxPhoto(null)}
-                className="shrink-0 rounded-[3px] border border-line-strong px-3 py-1 text-xs text-muted transition-colors hover:text-foreground cursor-pointer"
-              >
-                关闭
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 相纸照片无障碍高清灯箱（Esc / 焦点归还 / body 滚锁） */}
+      <VerticalLightbox
+        item={lightboxState?.item ?? null}
+        returnFocusTo={lightboxState?.trigger ?? null}
+        onClose={() => setLightboxState(null)}
+      />
     </div>
   );
 }
