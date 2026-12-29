@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import {
-  BentoHomeView,
-  type HomeRecentPost,
-} from "@/components/BentoHomeView";
+  VerticalHomeView,
+  type VerticalHomeRecentPost,
+} from "@/components/vertical/VerticalHomeView";
+import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
 import {
   getContentRepository,
@@ -13,7 +14,6 @@ import {
   buildBlogWritingCalendar,
   countPlainWords,
   fetchGitHubContributionCalendar,
-  pickMemoryEcho,
   resolveGitHubUsername,
 } from "@/lib/github-contributions";
 
@@ -40,7 +40,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const tag = firstParam(sp.tag);
   const year = firstParam(sp.year);
 
-  // 兼容旧版首页筛选书签与外链，自动平滑跳转至 /study 书房时间轴
+  // 兼容旧版首页筛选书签与外链，自动平滑跳转至 /study 书房
   if (q || category || tag || year) {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
@@ -50,10 +50,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     redirect(`/study?${params.toString()}`);
   }
 
-  const { isOwner, allowedVisibilities } = await getViewerContext();
+  const {
+    isAuthenticatedOwner,
+    isVisitorPreview,
+    isOwner,
+    allowedVisibilities,
+  } = await getViewerContext();
   const allowedMomentVisibilities: MomentVisibility[] = isOwner
     ? ["public", "private"]
     : ["public"];
+
   const repo = getContentRepository();
   const [profile, fullPosts, moments] = await Promise.all([
     repo.getProfile(),
@@ -74,16 +80,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     fullPosts,
     momentWritingRecords,
   );
-  const summaries = fullPosts.map(({ content: _c, ...summary }) => {
-    void _c;
-    return summary;
-  });
-  const memoryEcho = pickMemoryEcho(summaries);
 
-  const recentPosts: HomeRecentPost[] = summaries.slice(0, 3).map((post) => ({
-    ...post,
-    timeline: getPostTimelineInfo(post),
-  }));
+  const recentPosts: VerticalHomeRecentPost[] = fullPosts
+    .slice(0, 3)
+    .map(({ content: _c, ...summary }) => {
+      void _c;
+      return {
+        ...summary,
+        timeline: getPostTimelineInfo(summary),
+      };
+    });
 
   const visibleProfile = isOwner
     ? profile
@@ -94,15 +100,20 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       };
 
   return (
-    <BentoHomeView
-      initialProfile={visibleProfile}
+    <VerticalShell
+      siteTitle={profile.siteTitle}
+      authorName={profile.name}
+      isAuthenticatedOwner={isAuthenticatedOwner}
+      isVisitorPreview={isVisitorPreview}
       isOwner={isOwner}
-      githubCalendar={githubCalendar}
-      writingCalendar={writingCalendar}
-      memoryEcho={memoryEcho}
-      recentPosts={recentPosts}
-      allVisibleSlugs={summaries.map((p) => p.slug)}
-      recentMoments={moments.slice(0, 2)}
-    />
+    >
+      <VerticalHomeView
+        initialProfile={visibleProfile}
+        isOwner={isOwner}
+        githubCalendar={githubCalendar}
+        writingCalendar={writingCalendar}
+        recentPosts={recentPosts}
+      />
+    </VerticalShell>
   );
 }

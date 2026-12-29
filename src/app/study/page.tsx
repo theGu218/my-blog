@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { VerticalShell } from "@/components/vertical/VerticalShell";
 import {
-  StudyWorkspace,
-  type StudyPostItem,
-} from "@/components/StudyWorkspace";
+  VerticalStudyView,
+  type VerticalStudyPostItem,
+} from "@/components/vertical/VerticalStudyView";
 import { getViewerContext } from "@/lib/auth/server";
 import { getContentRepository, getPostTimelineInfo } from "@/lib/content";
 
@@ -19,6 +20,7 @@ interface StudyPageProps {
     category?: string | string[];
     tag?: string | string[];
     year?: string | string[];
+    view?: string | string[];
   }>;
 }
 
@@ -45,9 +47,12 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
   ] = await Promise.all([getViewerContext(), searchParams]);
 
   const repo = getContentRepository();
-  const fullPosts = await repo.listPostsWithContent(allowedVisibilities);
+  const [profile, fullPosts] = await Promise.all([
+    repo.getProfile(),
+    repo.listPostsWithContent(allowedVisibilities),
+  ]);
 
-  const studyPosts: StudyPostItem[] = fullPosts.map(
+  const studyPosts: VerticalStudyPostItem[] = fullPosts.map(
     ({ content, ...summary }) => ({
       ...summary,
       timeline: getPostTimelineInfo(summary),
@@ -56,15 +61,22 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
   );
 
   return (
-    <StudyWorkspace
-      posts={studyPosts}
+    <VerticalShell
+      siteTitle={profile.siteTitle}
+      authorName={profile.name}
       isAuthenticatedOwner={isAuthenticatedOwner}
       isVisitorPreview={isVisitorPreview}
       isOwner={isOwner}
-      initialQuery={firstParam(sp.q)}
-      initialCategory={firstParam(sp.category)}
-      initialTag={firstParam(sp.tag)}
-      initialYear={firstParam(sp.year)}
-    />
+    >
+      <VerticalStudyView
+        posts={studyPosts}
+        isOwner={isOwner}
+        initialQuery={firstParam(sp.q)}
+        initialCategory={firstParam(sp.category)}
+        initialTag={firstParam(sp.tag)}
+        initialYear={firstParam(sp.year)}
+        initialView={firstParam(sp.view)}
+      />
+    </VerticalShell>
   );
 }

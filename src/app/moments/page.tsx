@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { MomentsView } from "@/components/MomentsView";
+import { VerticalMomentsView } from "@/components/vertical/VerticalMomentsView";
+import { VerticalShell } from "@/components/vertical/VerticalShell";
 import { getViewerContext } from "@/lib/auth/server";
 import { getContentRepository, type MomentVisibility } from "@/lib/content";
 
@@ -11,14 +12,27 @@ export const metadata: Metadata = {
 };
 
 export default async function MomentsPage() {
-  const { isOwner } = await getViewerContext();
+  const { isAuthenticatedOwner, isVisitorPreview, isOwner } =
+    await getViewerContext();
   const allowedMomentVisibilities: MomentVisibility[] = isOwner
     ? ["public", "private"]
     : ["public"];
 
-  const moments = await getContentRepository().listMoments(
-    allowedMomentVisibilities,
-  );
+  const repo = getContentRepository();
+  const [profile, moments] = await Promise.all([
+    repo.getProfile(),
+    repo.listMoments(allowedMomentVisibilities),
+  ]);
 
-  return <MomentsView initialMoments={moments} isOwner={isOwner} />;
+  return (
+    <VerticalShell
+      siteTitle={profile.siteTitle}
+      authorName={profile.name}
+      isAuthenticatedOwner={isAuthenticatedOwner}
+      isVisitorPreview={isVisitorPreview}
+      isOwner={isOwner}
+    >
+      <VerticalMomentsView initialMoments={moments} isOwner={isOwner} />
+    </VerticalShell>
+  );
 }

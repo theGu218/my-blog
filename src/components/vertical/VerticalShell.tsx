@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { useThemeTransition } from "./useThemeTransition";
 
 const VERTICAL_NAV_ITEMS = [
-  { href: "/sandbox", label: "主页" },
-  { href: "/sandbox/study", label: "书房" },
-  { href: "/sandbox/moments", label: "浮光" },
-  { href: "/sandbox/projects", label: "项目" },
+  { href: "/", label: "主页" },
+  { href: "/study", label: "书房" },
+  { href: "/moments", label: "浮光" },
+  { href: "/projects", label: "项目" },
 ] as const;
 
 interface VerticalShellProps {
@@ -120,7 +120,10 @@ export function VerticalShell({
   };
 
   const isNavActive = (href: string) => {
-    if (href === "/sandbox") return pathname === "/sandbox";
+    if (href === "/") return pathname === "/";
+    if (href === "/study") {
+      return pathname === "/study" || pathname.startsWith("/posts/");
+    }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
@@ -155,7 +158,7 @@ export function VerticalShell({
         </svg>
         <span ref={dotRef} className="qs-v-inkdot" aria-hidden="true" />
 
-        <Link href="/sandbox" className="qs-v-rail-title">
+        <Link href="/" className="qs-v-rail-title">
           {siteTitle}
         </Link>
 
@@ -247,12 +250,18 @@ export function VerticalShell({
 
           <div className="flex flex-wrap items-center gap-4">
             <Link
-              href="/"
+              href="/study"
               className="transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              对比旧版首页 →
+              前往书房 →
             </Link>
-            <span>手卷竖读 · 原型预览</span>
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              className="bg-transparent p-0 font-mono text-[11px] text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
+            >
+              返回顶部 ↑
+            </button>
           </div>
         </footer>
       </div>
