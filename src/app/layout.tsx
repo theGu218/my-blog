@@ -6,6 +6,27 @@ import { DEFAULT_SITE_PROFILE } from "@/lib/content";
 import { readProfile } from "@/lib/content/cached-read";
 import "./globals.css";
 
+const DEFAULT_SITE_URL = "https://myblog-kappa-two.vercel.app";
+
+function resolveSiteUrl(): URL {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  const candidate = explicit || vercelProd;
+
+  if (candidate) {
+    const withProtocol = /^https?:\/\//i.test(candidate)
+      ? candidate
+      : `https://${candidate}`;
+    try {
+      return new URL(withProtocol.replace(/\/+$/, ""));
+    } catch {
+      // 环境变量格式异常时回退默认站点地址
+    }
+  }
+
+  return new URL(DEFAULT_SITE_URL);
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   let siteTitle = DEFAULT_SITE_PROFILE.siteTitle;
   let description = DEFAULT_SITE_PROFILE.tagline;
@@ -19,11 +40,25 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 
   return {
+    metadataBase: resolveSiteUrl(),
     title: {
       default: siteTitle,
       template: `%s · ${siteTitle}`,
     },
     description,
+    alternates: {
+      types: {
+        "application/rss+xml": "/feed.xml",
+      },
+    },
+    openGraph: {
+      type: "website",
+      locale: "zh_CN",
+      siteName: siteTitle,
+      title: siteTitle,
+      description,
+      url: "/",
+    },
   };
 }
 

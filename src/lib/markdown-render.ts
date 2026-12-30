@@ -1,6 +1,57 @@
-import hljs from "highlight.js";
+import hljs from "highlight.js/lib/core";
+import bash from "highlight.js/lib/languages/bash";
+import c from "highlight.js/lib/languages/c";
+import cpp from "highlight.js/lib/languages/cpp";
+import csharp from "highlight.js/lib/languages/csharp";
+import css from "highlight.js/lib/languages/css";
+import diff from "highlight.js/lib/languages/diff";
+import go from "highlight.js/lib/languages/go";
+import java from "highlight.js/lib/languages/java";
+import javascript from "highlight.js/lib/languages/javascript";
+import json from "highlight.js/lib/languages/json";
+import latex from "highlight.js/lib/languages/latex";
+import markdown from "highlight.js/lib/languages/markdown";
+import matlab from "highlight.js/lib/languages/matlab";
+import plaintext from "highlight.js/lib/languages/plaintext";
+import python from "highlight.js/lib/languages/python";
+import rust from "highlight.js/lib/languages/rust";
+import shell from "highlight.js/lib/languages/shell";
+import sql from "highlight.js/lib/languages/sql";
+import typescript from "highlight.js/lib/languages/typescript";
+import xml from "highlight.js/lib/languages/xml";
+import yaml from "highlight.js/lib/languages/yaml";
 import katex from "katex";
 import { Marked, type Tokens } from "marked";
+
+// 按需静态注册高频语言（各自已内置常用别名：py/js/jsx/ts/tsx/sh/zsh/html/svg/yml/md/cs/c++/rs/tex/txt 等）
+const HLJS_LANGUAGES = [
+  ["python", python],
+  ["c", c],
+  ["cpp", cpp],
+  ["matlab", matlab],
+  ["javascript", javascript],
+  ["typescript", typescript],
+  ["xml", xml],
+  ["css", css],
+  ["bash", bash],
+  ["shell", shell],
+  ["json", json],
+  ["yaml", yaml],
+  ["sql", sql],
+  ["markdown", markdown],
+  ["go", go],
+  ["rust", rust],
+  ["java", java],
+  ["csharp", csharp],
+  ["diff", diff],
+  ["latex", latex],
+  ["plaintext", plaintext],
+] as const;
+
+for (const [name, language] of HLJS_LANGUAGES) {
+  hljs.registerLanguage(name, language);
+}
+hljs.registerAliases(["plain"], { languageName: "plaintext" });
 
 export interface TocItem {
   id: string;
@@ -212,15 +263,29 @@ export function renderMarkdown(markdown: string): RenderedMarkdown {
         const cleanLang = (lang ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
         let highlighted: string;
 
-        if (cleanLang && hljs.getLanguage(cleanLang)) {
-          highlighted = hljs.highlight(text, {
-            language: cleanLang,
-            ignoreIllegals: true,
-          }).value;
-        } else if (!cleanLang || cleanLang === "text" || cleanLang === "plain") {
+        if (
+          !cleanLang ||
+          cleanLang === "text" ||
+          cleanLang === "plain" ||
+          cleanLang === "txt" ||
+          cleanLang === "plaintext"
+        ) {
           highlighted = escapeHtml(text);
+        } else if (hljs.getLanguage(cleanLang)) {
+          try {
+            highlighted = hljs.highlight(text, {
+              language: cleanLang,
+              ignoreIllegals: true,
+            }).value;
+          } catch {
+            highlighted = escapeHtml(text);
+          }
         } else {
-          highlighted = hljs.highlightAuto(text).value;
+          try {
+            highlighted = hljs.highlightAuto(text).value;
+          } catch {
+            highlighted = escapeHtml(text);
+          }
         }
 
         const headerHtml = `<div class="code-block-header"><span>${escapeHtml(

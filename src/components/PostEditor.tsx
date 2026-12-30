@@ -23,6 +23,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { Post, PostVisibility } from "@/lib/content";
 import { renderMarkdown } from "@/lib/markdown-render";
@@ -34,6 +35,139 @@ interface PostEditorProps {
 }
 
 type ViewMode = "split" | "write" | "preview";
+
+interface LocalDraft {
+  title: string;
+  slug: string;
+  date: string;
+  category: string;
+  tagsInput: string;
+  summary: string;
+  eventDate: string;
+  eventFuzzyDate: string;
+  toldDate: string;
+  starred: boolean;
+  visibility: PostVisibility;
+  content: string;
+  savedAt: number;
+}
+
+const DRAFT_STORAGE_PREFIX = "qiushui-editor-draft:";
+const DRAFT_CHANGE_EVENT = "qiushui-editor-draft-change";
+const DRAFT_AUTOSAVE_DELAY_MS = 800;
+
+function getDraftStorageKey(
+  origin: { slug: string; visibility: PostVisibility } | null,
+): string {
+  return `${DRAFT_STORAGE_PREFIX}${origin ? `${origin.visibility}:${origin.slug}` : "__new__"}`;
+}
+
+function getServerDraftSnapshot(): string | null {
+  return null;
+}
+
+function readRawLocalDraft(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDraft(key: string, draft: LocalDraft): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(draft));
+    window.dispatchEvent(new CustomEvent<string>(DRAFT_CHANGE_EVENT, { detail: key }));
+  } catch {
+    // 忽略隐私模式或本地存储容量受限异常
+  }
+}
+
+function removeLocalDraft(key: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(key);
+    window.dispatchEvent(new CustomEvent<string>(DRAFT_CHANGE_EVENT, { detail: key }));
+  } catch {
+    // 忽略本地存储访问异常
+  }
+}
+
+function parseLocalDraft(raw: string | null): LocalDraft | null {
+  if (!raw) return null;
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+    const obj = data as Record<string, unknown>;
+    if (
+      typeof obj.title !== "string" ||
+      typeof obj.slug !== "string" ||
+      typeof obj.date !== "string" ||
+      typeof obj.category !== "string" ||
+      typeof obj.tagsInput !== "string" ||
+      typeof obj.summary !== "string" ||
+      typeof obj.eventDate !== "string" ||
+      typeof obj.eventFuzzyDate !== "string" ||
+      typeof obj.toldDate !== "string" ||
+      typeof obj.starred !== "boolean" ||
+      (obj.visibility !== "public" &&
+        obj.visibility !== "private" &&
+        obj.visibility !== "draft") ||
+      typeof obj.content !== "string" ||
+      typeof obj.savedAt !== "number" ||
+      !Number.isFinite(obj.savedAt)
+    ) {
+      return null;
+    }
+    return {
+      title: obj.title,
+      slug: obj.slug,
+      date: obj.date,
+      category: obj.category,
+      tagsInput: obj.tagsInput,
+      summary: obj.summary,
+      eventDate: obj.eventDate,
+      eventFuzzyDate: obj.eventFuzzyDate,
+      toldDate: obj.toldDate,
+      starred: obj.starred,
+      visibility: obj.visibility,
+      content: obj.content,
+      savedAt: obj.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function isDraftDifferentFromBaseline(
+  draft: LocalDraft,
+  baseline: Omit<LocalDraft, "savedAt">,
+): boolean {
+  return (
+    draft.title !== baseline.title ||
+    draft.slug !== baseline.slug ||
+    draft.date !== baseline.date ||
+    draft.category !== baseline.category ||
+    draft.tagsInput !== baseline.tagsInput ||
+    draft.summary !== baseline.summary ||
+    draft.eventDate !== baseline.eventDate ||
+    draft.eventFuzzyDate !== baseline.eventFuzzyDate ||
+    draft.toldDate !== baseline.toldDate ||
+    draft.starred !== baseline.starred ||
+    draft.visibility !== baseline.visibility ||
+    draft.content !== baseline.content
+  );
+}
+
+function formatDraftTime(timestamp: number): string {
+  const d = new Date(timestamp);
+  if (Number.isNaN(d.getTime())) return "--:--";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
 
 function suggestSlugFromTitle(date: string, title: string): string {
   const cleaned = title
@@ -112,11 +246,108 @@ export function PostEditor({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [draftPromptDismissed, setDraftPromptDismissed] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
     viewHref?: string;
   } | null>(null);
+
+  const draftKey = getDraftStorageKey(savedOrigin);
+
+  const initialBaseline = useMemo<Omit<LocalDraft, "savedAt">>(
+    () => ({
+      title: initialPost?.title ?? "",
+      slug: initialPost?.slug ?? "",
+      date: initialPost?.date || todayDate,
+      category: initialPost?.category ?? "思考",
+      tagsInput: initialPost?.tags.join(", ") ?? "",
+      summary: initialPost?.summary ?? "",
+      eventDate: initialPost?.eventDate ?? "",
+      eventFuzzyDate: initialPost?.eventFuzzyDate ?? "",
+      toldDate: initialPost?.toldDate ?? "",
+      starred: Boolean(initialPost?.starred),
+      visibility: initialPost?.visibility ?? "private",
+      content: initialPost?.content ?? "",
+    }),
+    [initialPost, todayDate],
+  );
+
+  const subscribeDraftStore = useCallback(
+    (onStoreChange: () => void) => {
+      const onStorage = (e: StorageEvent) => {
+        if (e.key === null || e.key === draftKey) onStoreChange();
+      };
+      const onDraftChange = (e: Event) => {
+        if ((e as CustomEvent<string>).detail === draftKey) onStoreChange();
+      };
+      window.addEventListener("storage", onStorage);
+      window.addEventListener(DRAFT_CHANGE_EVENT, onDraftChange);
+      return () => {
+        window.removeEventListener("storage", onStorage);
+        window.removeEventListener(DRAFT_CHANGE_EVENT, onDraftChange);
+      };
+    },
+    [draftKey],
+  );
+
+  const getDraftSnapshot = useCallback(
+    () => readRawLocalDraft(draftKey),
+    [draftKey],
+  );
+
+  const rawLocalDraft = useSyncExternalStore(
+    subscribeDraftStore,
+    getDraftSnapshot,
+    getServerDraftSnapshot,
+  );
+
+  const storedDraft = useMemo(
+    () => parseLocalDraft(rawLocalDraft),
+    [rawLocalDraft],
+  );
+
+  const recoverableDraft =
+    !dirty &&
+    !draftPromptDismissed &&
+    storedDraft &&
+    isDraftDifferentFromBaseline(storedDraft, initialBaseline)
+      ? storedDraft
+      : null;
+
+  const handleRestoreDraft = () => {
+    if (!recoverableDraft) return;
+    setTitle(recoverableDraft.title);
+    setSlug(recoverableDraft.slug);
+    setSlugManuallyEdited(
+      Boolean(
+        savedOrigin ||
+          (recoverableDraft.slug &&
+            recoverableDraft.slug !==
+              suggestSlugFromTitle(
+                recoverableDraft.date,
+                recoverableDraft.title,
+              )),
+      ),
+    );
+    setDate(recoverableDraft.date);
+    setCategory(recoverableDraft.category);
+    setTagsInput(recoverableDraft.tagsInput);
+    setSummary(recoverableDraft.summary);
+    setEventDate(recoverableDraft.eventDate);
+    setEventFuzzyDate(recoverableDraft.eventFuzzyDate);
+    setToldDate(recoverableDraft.toldDate);
+    setStarred(recoverableDraft.starred);
+    setVisibility(recoverableDraft.visibility);
+    setContent(recoverableDraft.content);
+    setDirty(true);
+    setDraftPromptDismissed(true);
+  };
+
+  const handleDiscardDraft = () => {
+    removeLocalDraft(draftKey);
+    setDraftPromptDismissed(true);
+  };
 
   const deferredContent = useDeferredValue(content);
 
@@ -230,10 +461,19 @@ export function PostEditor({
       }
 
       const saved = json.post;
+      const previousDraftKey = getDraftStorageKey(savedOrigin);
+      const nextOrigin = { slug: saved.slug, visibility: saved.visibility };
+      const nextDraftKey = getDraftStorageKey(nextOrigin);
+      removeLocalDraft(previousDraftKey);
+      if (nextDraftKey !== previousDraftKey) {
+        removeLocalDraft(nextDraftKey);
+      }
+
       setSlug(saved.slug);
       setSlugManuallyEdited(true);
-      setSavedOrigin({ slug: saved.slug, visibility: saved.visibility });
+      setSavedOrigin(nextOrigin);
       setDirty(false);
+      setDraftPromptDismissed(true);
       setFeedback({
         type: "success",
         text: `已保存为「${
@@ -289,6 +529,55 @@ export function PostEditor({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleSave]);
+
+  // 未保存离开提醒：阻止误关标签页或误刷新
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  // 本地自动草稿防抖备份（仅在存在未保存修改时落盘）
+  useEffect(() => {
+    if (!dirty) return;
+    const timer = window.setTimeout(() => {
+      writeLocalDraft(draftKey, {
+        title,
+        slug,
+        date,
+        category,
+        tagsInput,
+        summary,
+        eventDate,
+        eventFuzzyDate,
+        toldDate,
+        starred,
+        visibility,
+        content,
+        savedAt: Date.now(),
+      });
+    }, DRAFT_AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [
+    dirty,
+    draftKey,
+    title,
+    slug,
+    date,
+    category,
+    tagsInput,
+    summary,
+    eventDate,
+    eventFuzzyDate,
+    toldDate,
+    starred,
+    visibility,
+    content,
+  ]);
 
   // 上传图片（公开文章存入 public，私密/草稿自动存入 private 隔离）
   const uploadImageFile = useCallback(
@@ -384,6 +673,8 @@ export function PostEditor({
         setDeleting(false);
         return;
       }
+      removeLocalDraft(getDraftStorageKey(savedOrigin));
+      setDirty(false);
       router.push("/admin");
       router.refresh();
     } catch {
@@ -467,6 +758,38 @@ export function PostEditor({
           </button>
         </div>
       </div>
+
+      {/* 本地自动草稿恢复提示条 */}
+      {recoverableDraft && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-accent bg-surface/60 px-4 py-2 text-xs text-foreground"
+        >
+          <span className="font-serif text-ink-muted">
+            检测到未保存的本地草稿（
+            <span className="font-mono text-foreground">
+              {formatDraftTime(recoverableDraft.savedAt)}
+            </span>
+            ）
+          </span>
+          <div className="flex items-center gap-4 font-mono text-xs">
+            <button
+              type="button"
+              onClick={handleRestoreDraft}
+              className="border-b border-accent pb-0.5 font-medium text-accent transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
+            >
+              恢复草稿
+            </button>
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className="border-b border-transparent pb-0.5 text-ink-muted transition-colors hover:border-line-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent cursor-pointer"
+            >
+              丢弃
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 删除二次确认条 */}
       {confirmDelete && savedOrigin && (

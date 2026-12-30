@@ -207,7 +207,7 @@ html.dark body,
   transition-delay: 160ms;
 }
 
-/* 文章 / 项目行 Hover：标题轻柔右移 6px + 右侧箭头浮现 + 底线加深 */
+/* 文章 / 项目行 Hover：标题轻柔右移 6px + 底线加深 */
 .qs-row {
   border-bottom: 1px solid var(--line);
   transition: border-color var(--dur-fast) var(--ease-out-expo);
@@ -227,19 +227,6 @@ html.dark body,
   transform: translateX(6px);
 }
 
-.qs-row-arrow {
-  opacity: 0;
-  transform: translateX(-6px);
-  transition:
-    opacity var(--dur-fast) var(--ease-out-expo),
-    transform var(--dur-fast) var(--ease-out-expo);
-}
-
-.qs-row:hover .qs-row-arrow {
-  opacity: 1;
-  transform: translateX(0);
-}
-
 /* 外链箭头微动 */
 .qs-ext-link .qs-ext-arrow {
   display: inline-block;
@@ -250,52 +237,10 @@ html.dark body,
   transform: translate(2px, -2px);
 }
 
-/* 纸质相纸手账（融入宣纸体系：无弥散大阴影，极薄纸边 + 阻尼回正） */
-.qs-polaroid {
-  background-color: var(--bg-paper);
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 2px 6px rgba(28, 27, 24, 0.05);
-  transition:
-    transform 420ms var(--ease-out-expo),
-    border-color var(--dur-fast) var(--ease-out-expo),
-    background-color var(--dur-fast) var(--ease-out-expo);
-}
-
-html.dark .qs-polaroid,
-[data-theme="dark"] .qs-polaroid {
-  background-color: var(--bg-subtle);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
-}
-
-.qs-polaroid:hover {
-  transform: rotate(0deg) translateY(-4px) !important;
-  border-color: var(--ink-secondary);
-  z-index: 5;
-}
-
 /* 暗色模式下静态横幅图柔和降亮 */
 html.dark .qs-banner-static,
 [data-theme="dark"] .qs-banner-static {
   filter: brightness(0.82);
-}
-
-/* 搜索框透明底 + 底部 1px 细线 */
-.qs-search-input {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--line);
-  border-radius: 2px 2px 0 0;
-  color: var(--ink-primary);
-  transition: border-color var(--dur-fast) var(--ease-out-expo);
-}
-
-.qs-search-input::placeholder {
-  color: var(--ink-muted);
-}
-
-.qs-search-input:focus {
-  outline: none;
-  border-bottom-color: var(--ink-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -316,9 +261,7 @@ html.dark .qs-banner-static,
 
   .qs-row,
   .qs-row-title,
-  .qs-row-arrow,
-  .qs-ext-link .qs-ext-arrow,
-  .qs-polaroid {
+  .qs-ext-link .qs-ext-arrow {
     transition: none !important;
   }
 }
@@ -713,17 +656,6 @@ html.dark .prose-gewu .article-figure img,
  * 《秋水记》手卷 · 竖读（/sandbox/* 原型）样式体系
  * 精确对齐 docs/qiushui-concept-v3.html 与 docs/vertical-read-design.md
  * ============================================================ */
-
-/* 竖读页启用时精准隐藏根部旧顶栏与旧页脚，彻底避免双壳子叠加，且零干扰旧路由 */
-body:has(.vertical-wide) > header,
-body:has(.vertical-wide) > footer {
-  display: none;
-}
-
-body:has(.vertical-wide) > main {
-  max-width: none;
-  padding: 0;
-}
 
 /* 竖读页底色交由轻量 AmbientBackdrop 承接，不再挂全屏固定 feTurbulence SVG 滤镜避免滚动重绘卡顿 */
 body:has(.vertical-wide) {
