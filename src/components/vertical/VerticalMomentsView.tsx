@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import type { MomentItem, MomentVisibility } from "@/lib/content";
+import {
+  formatFileSize,
+  prepareImageForUpload,
+} from "@/lib/client-image-compress";
 import { normalizeMediaUrl } from "@/lib/markdown-render";
 import {
   VerticalLightbox,
@@ -78,8 +82,9 @@ export function VerticalMomentsView({
     setUploading(true);
     setFeedback(null);
     try {
+      const prepared = await prepareImageForUpload(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", prepared.file);
       formData.append("visibility", visibility);
       const res = await fetch("/api/admin/images", {
         method: "POST",
@@ -95,8 +100,17 @@ export function VerticalMomentsView({
         return;
       }
       setImages((prev) => [...prev, json.markdownPath!]);
-    } catch {
-      setFeedback({ type: "error", text: "网络异常，图片上传失败。" });
+      if (prepared.compressed) {
+        setFeedback({
+          type: "success",
+          text: `大图已自动高清压缩（${formatFileSize(prepared.originalBytes)} → ${formatFileSize(prepared.finalBytes)}）并附带成功。`,
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "网络异常，图片上传失败。",
+      });
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";

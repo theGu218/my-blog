@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, PenLine, Plus, Save, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import type { ProfileProject, SiteProfile } from "@/lib/content";
+import {
+  formatFileSize,
+  prepareImageForUpload,
+} from "@/lib/client-image-compress";
 import { normalizeMediaUrl } from "@/lib/markdown-render";
 import {
   VerticalLightbox,
@@ -93,8 +97,11 @@ export function VerticalProjectsView({
     setUploadingIdx(idx);
     setFeedback(null);
     try {
+      const prepared = await prepareImageForUpload(file, {
+        maxDimension: 1800,
+      });
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", prepared.file);
       formData.append("visibility", "public");
       const res = await fetch("/api/admin/images", {
         method: "POST",
@@ -110,9 +117,18 @@ export function VerticalProjectsView({
         return;
       }
       updateProject(idx, { coverUrl: json.markdownPath });
-      setFeedback({ type: "success", text: "封面已上传，点「保存」生效。" });
-    } catch {
-      setFeedback({ type: "error", text: "网络异常，封面上传失败。" });
+      const compressNote = prepared.compressed
+        ? `（已压缩 ${formatFileSize(prepared.originalBytes)} → ${formatFileSize(prepared.finalBytes)}）`
+        : "";
+      setFeedback({
+        type: "success",
+        text: `封面已上传${compressNote}，点「保存」生效。`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "网络异常，封面上传失败。",
+      });
     } finally {
       setUploadingIdx(null);
     }

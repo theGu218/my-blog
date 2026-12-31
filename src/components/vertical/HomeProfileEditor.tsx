@@ -9,6 +9,10 @@ import type {
   ProfileSection,
   SiteProfile,
 } from "@/lib/content";
+import {
+  prepareImageForUpload,
+  type ImageCompressOptions,
+} from "@/lib/client-image-compress";
 import { normalizeMediaUrl } from "@/lib/markdown-render";
 
 const DEFAULT_HERO_TITLE = "保持好奇，持续探索，\n慢慢成为自己想成为的人。";
@@ -55,9 +59,13 @@ export function HomeProfileEditor({
     "avatar" | "banner" | "photo" | null
   >(null);
 
-  const uploadPublicImage = async (file: File): Promise<string | null> => {
+  const uploadPublicImage = async (
+    file: File,
+    compressOptions?: ImageCompressOptions,
+  ): Promise<string | null> => {
+    const prepared = await prepareImageForUpload(file, compressOptions);
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", prepared.file);
     formData.append("visibility", "public");
     const res = await fetch("/api/admin/images", {
       method: "POST",
@@ -79,7 +87,10 @@ export function HomeProfileEditor({
     setUploadingTarget("avatar");
     onFeedback(null);
     try {
-      const path = await uploadPublicImage(file);
+      const path = await uploadPublicImage(file, {
+        maxDimension: 640,
+        maxBytes: 1.5 * 1024 * 1024,
+      });
       if (path) {
         setDraft((prev) => ({ ...prev, avatarUrl: path }));
         onFeedback({
@@ -87,8 +98,11 @@ export function HomeProfileEditor({
           text: "头像已上传，点「保存主页」后生效。",
         });
       }
-    } catch {
-      onFeedback({ type: "error", text: "网络异常，头像上传失败。" });
+    } catch (err) {
+      onFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "网络异常，头像上传失败。",
+      });
     } finally {
       setUploadingTarget(null);
       if (avatarInputRef.current) avatarInputRef.current.value = "";
@@ -99,7 +113,7 @@ export function HomeProfileEditor({
     setUploadingTarget("banner");
     onFeedback(null);
     try {
-      const path = await uploadPublicImage(file);
+      const path = await uploadPublicImage(file, { maxDimension: 2400 });
       if (path) {
         setDraft((prev) => ({ ...prev, bannerUrl: path }));
         onFeedback({
@@ -107,8 +121,11 @@ export function HomeProfileEditor({
           text: "静态横幅图已上传，点「保存主页」后生效（清空可恢复动态秋水画幅）。",
         });
       }
-    } catch {
-      onFeedback({ type: "error", text: "网络异常，横幅图上传失败。" });
+    } catch (err) {
+      onFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "网络异常，横幅图上传失败。",
+      });
     } finally {
       setUploadingTarget(null);
       if (bannerInputRef.current) bannerInputRef.current.value = "";
@@ -124,7 +141,7 @@ export function HomeProfileEditor({
     let added = 0;
     try {
       for (const file of list) {
-        const path = await uploadPublicImage(file);
+        const path = await uploadPublicImage(file, { maxDimension: 2048 });
         if (!path) continue;
         const caption =
           file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "留存瞬间";
@@ -146,8 +163,11 @@ export function HomeProfileEditor({
           text: `已添加 ${added} 张相纸，补充短注后点「保存主页」即可夹贴到扉页。`,
         });
       }
-    } catch {
-      onFeedback({ type: "error", text: "网络异常，相纸上传中断。" });
+    } catch (err) {
+      onFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "网络异常，相纸上传中断。",
+      });
     } finally {
       setUploadingTarget(null);
       if (photoInputRef.current) photoInputRef.current.value = "";

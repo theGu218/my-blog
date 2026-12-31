@@ -26,6 +26,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { Post, PostVisibility } from "@/lib/content";
+import {
+  formatFileSize,
+  prepareImageForUpload,
+} from "@/lib/client-image-compress";
 import { renderMarkdown } from "@/lib/markdown-render";
 
 interface PostEditorProps {
@@ -579,15 +583,16 @@ export function PostEditor({
     content,
   ]);
 
-  // 上传图片（公开文章存入 public，私密/草稿自动存入 private 隔离）
+  // 上传图片（先在浏览器无感压缩大图为高清 WebP；公开文章存 public，私密/草稿自动存 private 隔离）
   const uploadImageFile = useCallback(
     async (file: File) => {
       setUploading(true);
       setFeedback(null);
       try {
+        const prepared = await prepareImageForUpload(file);
         const imageVisibility = visibility === "public" ? "public" : "private";
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", prepared.file);
         formData.append("visibility", imageVisibility);
 
         const res = await fetch("/api/admin/images", {
@@ -611,12 +616,18 @@ export function PostEditor({
         const alt =
           file.name.replace(/\.[^.]+$/, "").trim() || "插图";
         insertAtCursor(`\n![${alt}](${json.markdownPath})\n`);
+        const compressNote = prepared.compressed
+          ? `（已高清压缩 ${formatFileSize(prepared.originalBytes)} → ${formatFileSize(prepared.finalBytes)}）`
+          : "";
         setFeedback({
           type: "success",
-          text: `图片已上传至${imageVisibility === "public" ? "公开" : "私密"}图片库并插入正文。`,
+          text: `图片已上传至${imageVisibility === "public" ? "公开" : "私密"}图片库并插入正文${compressNote}。`,
         });
-      } catch {
-        setFeedback({ type: "error", text: "网络异常，图片上传失败。" });
+      } catch (err) {
+        setFeedback({
+          type: "error",
+          text: err instanceof Error ? err.message : "网络异常，图片上传失败。",
+        });
       } finally {
         setUploading(false);
         if (fileInputRef.current) fileInputRef.current.value = "";
@@ -1191,7 +1202,7 @@ export function PostEditor({
       </div>
 
       <p className="text-right font-mono text-[11px] text-ink-muted">
-        Ctrl+S 保存 · Tab 缩进 · 直接粘贴或拖入图片自动上传（单张 ≤ 4MB）
+        Ctrl+S 保存 · Tab 缩进 · 直接粘贴或拖入图片自动上传（支持原图无感高清压缩）
       </p>
     </div>
   );
