@@ -102,6 +102,18 @@ export function VerticalShell({
   const activePending =
     pendingNav && pendingNav.from === pathname ? pendingNav.to : null;
 
+  // 异步非阻塞加载完整思源宋体（按 unicode-range 按需拉取，仅补充本地 1641 字子集未收录的新字，零首屏阻塞）
+  useEffect(() => {
+    const id = "qs-noto-serif-full";
+    if (document.getElementById(id)) return;
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap";
+    document.head.appendChild(link);
+  }, []);
+
   // 墨点位置与朱砂墨迹拖尾（纯 GPU translate3d，rAF 节流）
   useEffect(() => {
     if (isStandaloneUtilityRoute) return;

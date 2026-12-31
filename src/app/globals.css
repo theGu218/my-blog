@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* 自托管思源宋体可变字重子集（站点语料字符集；缺字平滑回退本地宋体栈） */
+/* 自托管思源宋体可变字重子集（首屏秒出无阻塞；未覆盖的新字由全量分片异步兜底，避免缺字混排） */
 @font-face {
-  font-family: "Noto Serif SC";
+  font-family: "Noto Serif SC Subset";
   src: url("/fonts/NotoSerifSC-subset.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
@@ -49,8 +49,8 @@
   --code-bg: var(--bg-subtle);
   --code-border: var(--line);
 
-  /* 字体分工（按需加载思源宋体 Web Font，断网平滑回退本地衬线） */
-  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  /* 字体分工（先用自托管子集秒出，缺字平滑落到异步分片思源宋体与本地衬线栈） */
+  --font-serif: "Noto Serif SC Subset", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
@@ -188,6 +188,11 @@ html.vt-theme::view-transition-new(root) {
   z-index: 9999;
 }
 
+/* 昼夜圆形扩散期间将书脊并入 root 快照，避免书脊提前变色再被圆圈盖住 */
+html.vt-theme .qs-v-rail {
+  view-transition-name: none;
+}
+
 /* 书脊常驻锚定：不闪不动，压在滑动内容之上 */
 ::view-transition-group(qs-rail) {
   animation: none;
@@ -202,7 +207,7 @@ html.vt-theme::view-transition-new(root) {
   animation: none;
 }
 
-/* 共享标题飞落（inline view-transition-class: qs-title） */
+/* 共享标题飞落（React <ViewTransition share="qs-title" default="none"> 按需激活） */
 ::view-transition-group(.qs-title) {
   animation-duration: 460ms;
   animation-timing-function: var(--v-ease);
@@ -1707,20 +1712,21 @@ mark.qs-v-mark::after {
 
 [data-theme="dark"],
 html.dark {
-  --qs-m-paper-cut: #101522;
-  --qs-m-card: #161C2B;
-  --qs-m-note: #1A2133;
-  --qs-m-polaroid: #1E2538;
-  --qs-m-fold-flap: #252E45;
-  --qs-m-line: rgba(232, 224, 210, 0.13);
-  --qs-m-line-strong: rgba(232, 224, 210, 0.26);
+  /* 与暗色暖炭黑宣纸主卷（#131311 / #1B1B18）保持同色温，告别冷蓝灰割裂 */
+  --qs-m-paper-cut: #141412;
+  --qs-m-card: #1C1B18;
+  --qs-m-note: #201E1A;
+  --qs-m-polaroid: #25231E;
+  --qs-m-fold-flap: #2D2A24;
+  --qs-m-line: rgba(234, 230, 221, 0.13);
+  --qs-m-line-strong: rgba(234, 230, 221, 0.25);
   --qs-m-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
   --qs-m-photo-shadow: 0 14px 32px rgba(0, 0, 0, 0.46);
   --qs-m-tape-cinnabar: rgba(216, 107, 91, 0.24);
   --qs-m-tape-ochre: rgba(214, 174, 114, 0.24);
-  --qs-m-tape-mist: rgba(148, 170, 204, 0.22);
-  --qs-m-ruled: rgba(232, 224, 210, 0.055);
-  --qs-m-dot-grid: rgba(232, 224, 210, 0.075);
+  --qs-m-tape-mist: rgba(154, 164, 178, 0.20);
+  --qs-m-ruled: rgba(234, 230, 221, 0.055);
+  --qs-m-dot-grid: rgba(234, 230, 221, 0.075);
 }
 
 .qs-v-slip-priv {

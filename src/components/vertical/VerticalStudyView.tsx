@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ViewTransition, useEffect, useMemo, useRef, useState } from "react";
 import type { PostSummary, PostTimelineInfo } from "@/lib/content";
 import { VerticalPageHeader } from "./VerticalShell";
 
@@ -544,17 +544,15 @@ export function VerticalStudyView({
                             )}
                           </span>
 
-                          <span
-                            className="qs-v-entry-title"
-                            style={
-                              {
-                                viewTransitionName: `post-title-${post.slug}`,
-                                viewTransitionClass: "qs-title",
-                              } as React.CSSProperties
-                            }
+                          <ViewTransition
+                            name={`post-title-${post.slug}`}
+                            share="qs-title"
+                            default="none"
                           >
-                            <HighlightedText text={post.title} terms={terms} />
-                          </span>
+                            <span className="qs-v-entry-title">
+                              <HighlightedText text={post.title} terms={terms} />
+                            </span>
+                          </ViewTransition>
 
                           {preview && (
                             <p className="qs-v-entry-pv">

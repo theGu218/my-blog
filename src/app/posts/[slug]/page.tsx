@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -109,17 +110,15 @@ export default async function PostPage({ params }: PostPageProps) {
               )}
             </div>
 
-          <h1
-            className="font-serif text-2xl font-semibold leading-[1.32] tracking-wide text-foreground sm:text-4xl"
-            style={
-              {
-                viewTransitionName: `post-title-${post.slug}`,
-                viewTransitionClass: "qs-title",
-              } as React.CSSProperties
-            }
+          <ViewTransition
+            name={`post-title-${post.slug}`}
+            share="qs-title"
+            default="none"
           >
-            {post.title}
-          </h1>
+            <h1 className="font-serif text-2xl font-semibold leading-[1.32] tracking-wide text-foreground sm:text-4xl">
+              {post.title}
+            </h1>
+          </ViewTransition>
 
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-xs text-ink-muted">
             <span

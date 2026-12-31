@@ -74,7 +74,7 @@ const themeInitScript = `
     if (useDark) {
       document.documentElement.classList.add('dark');
       document.documentElement.setAttribute('data-theme', 'dark');
-      if (meta) meta.setAttribute('content', '#0B101D');
+      if (meta) meta.setAttribute('content', '#131311');
     } else {
       document.documentElement.classList.remove('dark');
       document.documentElement.setAttribute('data-theme', 'light');

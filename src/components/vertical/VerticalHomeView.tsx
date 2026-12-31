@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PenLine, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ViewTransition, useEffect, useMemo, useRef, useState } from "react";
 import type {
   PostSummary,
   PostTimelineInfo,
@@ -502,17 +502,15 @@ export function VerticalHomeView({
                 >
                   {post.timeline.displayDate}
                 </span>
-                <span
-                  className="qs-row-title min-w-0 flex-1 truncate font-serif text-base font-semibold hover:text-accent"
-                  style={
-                    {
-                      viewTransitionName: `post-title-${post.slug}`,
-                      viewTransitionClass: "qs-title",
-                    } as React.CSSProperties
-                  }
+                <ViewTransition
+                  name={`post-title-${post.slug}`}
+                  share="qs-title"
+                  default="none"
                 >
-                  {post.title}
-                </span>
+                  <span className="qs-row-title min-w-0 flex-1 truncate font-serif text-base font-semibold hover:text-accent">
+                    {post.title}
+                  </span>
+                </ViewTransition>
                 <span className="shrink-0 font-mono text-[11px] text-ink-muted">
                   {post.category} · 约 {post.readingMinutes} 分钟
                   {isOwner && post.visibility !== "public"

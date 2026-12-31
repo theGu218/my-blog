@@ -217,7 +217,8 @@ export function VerticalMomentsView({
     text: string;
   } | null>(null);
   const [lightboxState, setLightboxState] = useState<{
-    item: LightboxImageItem;
+    items: LightboxImageItem[];
+    index: number;
     trigger: HTMLElement | null;
   } | null>(null);
 
@@ -526,18 +527,18 @@ export function VerticalMomentsView({
   };
 
   const openPhotoLightbox = (
-    src: string,
+    urls: string[],
+    index: number,
     item: MomentItem,
     trigger: HTMLElement,
   ) => {
+    const caption = item.content.slice(0, 64);
+    const date = item.location
+      ? `${item.createdAt} · ${item.location}`
+      : item.createdAt;
     setLightboxState({
-      item: {
-        src,
-        caption: item.content.slice(0, 64),
-        date: item.location
-          ? `${item.createdAt} · ${item.location}`
-          : item.createdAt,
-      },
+      items: urls.map((src) => ({ src, caption, date })),
+      index,
       trigger,
     });
   };
@@ -593,7 +594,7 @@ export function VerticalMomentsView({
       return (
         <button
           type="button"
-          onClick={(e) => openPhotoLightbox(url, item, e.currentTarget)}
+          onClick={(e) => openPhotoLightbox(safeImages, 0, item, e.currentTarget)}
           aria-label="放大查看浮光配图"
           className="qs-m-polaroid block w-full cursor-zoom-in p-2.5 pb-6 text-left sm:p-3 sm:pb-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           style={
@@ -639,7 +640,7 @@ export function VerticalMomentsView({
           <button
             type="button"
             onClick={(e) =>
-              openPhotoLightbox(safeImages[0]!, item, e.currentTarget)
+              openPhotoLightbox(safeImages, 0, item, e.currentTarget)
             }
             aria-label="放大查看第 1 张浮光配图"
             className="qs-m-polaroid qs-m-pair-back col-span-7 col-start-1 row-start-1 block cursor-zoom-in p-2 pb-5 text-left sm:p-2.5 sm:pb-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -669,7 +670,7 @@ export function VerticalMomentsView({
           <button
             type="button"
             onClick={(e) =>
-              openPhotoLightbox(safeImages[1]!, item, e.currentTarget)
+              openPhotoLightbox(safeImages, 1, item, e.currentTarget)
             }
             aria-label="放大查看第 2 张浮光配图"
             className="qs-m-polaroid qs-m-pair-front col-span-6 col-start-7 row-start-1 -ml-5 mt-9 block cursor-zoom-in p-2 pb-5 text-left sm:mt-10 sm:p-2.5 sm:pb-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -698,7 +699,7 @@ export function VerticalMomentsView({
           <button
             type="button"
             onClick={(e) =>
-              openPhotoLightbox(safeImages[0]!, item, e.currentTarget)
+              openPhotoLightbox(safeImages, 0, item, e.currentTarget)
             }
             aria-label="放大查看第 1 张浮光配图"
             className="qs-m-polaroid block w-full cursor-zoom-in p-2.5 pb-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -728,7 +729,9 @@ export function VerticalMomentsView({
               <button
                 key={`${url}-${subIdx}`}
                 type="button"
-                onClick={(e) => openPhotoLightbox(url, item, e.currentTarget)}
+                onClick={(e) =>
+                  openPhotoLightbox(safeImages, subIdx + 1, item, e.currentTarget)
+                }
                 aria-label={`放大查看第 ${subIdx + 2} 张浮光配图`}
                 className="qs-m-polaroid block w-full cursor-zoom-in p-2 pb-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 style={
@@ -766,7 +769,9 @@ export function VerticalMomentsView({
           <button
             key={`${url}-${imgIdx}`}
             type="button"
-            onClick={(e) => openPhotoLightbox(url, item, e.currentTarget)}
+            onClick={(e) =>
+              openPhotoLightbox(safeImages, imgIdx, item, e.currentTarget)
+            }
             aria-label={`放大查看第 ${imgIdx + 1} 张浮光配图`}
             className="qs-m-polaroid block w-full cursor-zoom-in p-1.5 pb-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             style={
@@ -1295,7 +1300,12 @@ export function VerticalMomentsView({
       </div>
 
       <VerticalLightbox
-        item={lightboxState?.item ?? null}
+        item={null}
+        items={lightboxState?.items}
+        index={lightboxState?.index ?? 0}
+        onIndexChange={(next) =>
+          setLightboxState((curr) => (curr ? { ...curr, index: next } : curr))
+        }
         returnFocusTo={lightboxState?.trigger ?? null}
         onClose={() => setLightboxState(null)}
       />
