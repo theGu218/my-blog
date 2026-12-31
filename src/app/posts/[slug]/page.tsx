@@ -6,6 +6,7 @@ import { ArticleEnhancer } from "@/components/ArticleEnhancer";
 import { ArticleToc } from "@/components/ArticleToc";
 import { GiscusComments } from "@/components/GiscusComments";
 import { RevealBlock, RevealHairline } from "@/components/RevealMotion";
+import { PageTransition } from "@/components/vertical/PageTransition";
 import { getViewerContext } from "@/lib/auth/server";
 import {
   assertValidSlug,
@@ -74,6 +75,7 @@ export default async function PostPage({ params }: PostPageProps) {
       : null;
 
   return (
+    <PageTransition>
     <div
       className={
         toc.length > 0
@@ -88,6 +90,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Link
                 href="/study"
+                transitionTypes={["nav-back"]}
                 className="inline-flex items-center gap-1.5 border-b border-transparent pb-0.5 font-mono text-xs text-muted transition-colors hover:border-accent hover:text-accent"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -97,6 +100,7 @@ export default async function PostPage({ params }: PostPageProps) {
               {isOwner && (
                 <Link
                   href={`/admin/editor?slug=${encodeURIComponent(post.slug)}&visibility=${post.visibility}`}
+                  transitionTypes={["nav-forward"]}
                   className="inline-flex items-center gap-1 border-b border-transparent pb-0.5 font-mono text-xs text-ink-muted transition-colors hover:border-accent hover:text-accent"
                 >
                   <PenLine className="h-3 w-3" aria-hidden="true" />
@@ -105,7 +109,15 @@ export default async function PostPage({ params }: PostPageProps) {
               )}
             </div>
 
-          <h1 className="font-serif text-2xl font-semibold leading-[1.32] tracking-wide text-foreground sm:text-4xl">
+          <h1
+            className="font-serif text-2xl font-semibold leading-[1.32] tracking-wide text-foreground sm:text-4xl"
+            style={
+              {
+                viewTransitionName: `post-title-${post.slug}`,
+                viewTransitionClass: "qs-title",
+              } as React.CSSProperties
+            }
+          >
             {post.title}
           </h1>
 
@@ -126,6 +138,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <span aria-hidden="true">·</span>
             <Link
               href={`/study?category=${encodeURIComponent(post.category)}`}
+              transitionTypes={["nav-back"]}
               className="transition-colors hover:text-accent"
             >
               {post.category}
@@ -157,6 +170,7 @@ export default async function PostPage({ params }: PostPageProps) {
                 <Link
                   key={tag}
                   href={`/study?tag=${encodeURIComponent(tag)}`}
+                  transitionTypes={["nav-back"]}
                   className="transition-colors hover:text-accent"
                 >
                   #{tag}
@@ -193,6 +207,7 @@ export default async function PostPage({ params }: PostPageProps) {
           {olderPost ? (
             <Link
               href={`/posts/${encodeURIComponent(olderPost.slug)}`}
+              transitionTypes={["nav-back"]}
               className="group block space-y-1 transition-colors"
             >
               <span className="font-mono text-xs text-ink-muted">← 上一篇</span>
@@ -207,6 +222,7 @@ export default async function PostPage({ params }: PostPageProps) {
           {newerPost ? (
             <Link
               href={`/posts/${encodeURIComponent(newerPost.slug)}`}
+              transitionTypes={["nav-forward"]}
               className="group block space-y-1 transition-colors sm:text-right"
             >
               <span className="font-mono text-xs text-ink-muted">下一篇 →</span>
@@ -231,6 +247,7 @@ export default async function PostPage({ params }: PostPageProps) {
       <div className="mt-14 flex items-center justify-between border-t border-border pt-6 font-mono text-xs text-muted">
         <Link
           href="/study"
+          transitionTypes={["nav-back"]}
           className="inline-flex items-center gap-1.5 transition-colors hover:text-accent"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -238,6 +255,7 @@ export default async function PostPage({ params }: PostPageProps) {
         </Link>
         <Link
           href="/"
+          transitionTypes={["nav-back"]}
           className="transition-colors hover:text-accent"
         >
           返回主页 →
@@ -248,5 +266,6 @@ export default async function PostPage({ params }: PostPageProps) {
       {/* 宽屏书卷右侧粘性目录（永不遮挡右侧 76px 书脊） */}
       {toc.length > 0 && <ArticleToc items={toc} variant="sidebar" />}
     </div>
+    </PageTransition>
   );
 }

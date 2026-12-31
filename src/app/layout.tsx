@@ -98,21 +98,16 @@ export default async function RootLayout({
   const authorName = profile.name || DEFAULT_SITE_PROFILE.name;
 
   return (
-    <html lang="zh-CN" suppressHydrationWarning className="h-full antialiased">
+    <html
+      lang="zh-CN"
+      suppressHydrationWarning
+      className="h-full antialiased"
+      data-scroll-behavior="smooth"
+    >
       <head>
         <meta name="theme-color" content="#F3F0E8" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;600;700&display=swap"
-        />
+        {/* 思源宋体已自托管子集（public/fonts，语料子集 + 可变字重），不再依赖 Google Fonts 渲染阻塞 stylesheet */}
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <a

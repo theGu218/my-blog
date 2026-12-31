@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/vertical/PageTransition";
 import {
   VerticalStudyView,
   type VerticalStudyPostItem,
@@ -57,14 +58,16 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
   );
 
   return (
-    <VerticalStudyView
-      posts={studyPosts}
-      isOwner={isOwner}
-      initialQuery={firstParam(sp.q)}
-      initialCategory={firstParam(sp.category)}
-      initialTag={firstParam(sp.tag)}
-      initialYear={firstParam(sp.year)}
-      initialView={firstParam(sp.view)}
-    />
+    <PageTransition>
+      <VerticalStudyView
+        posts={studyPosts}
+        isOwner={isOwner}
+        initialQuery={firstParam(sp.q)}
+        initialCategory={firstParam(sp.category)}
+        initialTag={firstParam(sp.tag)}
+        initialYear={firstParam(sp.year)}
+        initialView={firstParam(sp.view)}
+      />
+    </PageTransition>
   );
 }

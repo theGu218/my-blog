@@ -89,7 +89,6 @@ export function VerticalShell({
   const railRef = useRef<HTMLElement>(null);
   const dotRef = useRef<HTMLSpanElement>(null);
   const trailRef = useRef<SVGLineElement>(null);
-  const viewRef = useRef<HTMLDivElement>(null);
   const [switchingMode, setSwitchingMode] = useState(false);
   // 记录点击目标并在 pathname 变更后自动失效，无需在 effect 中同步 setState
   const [pendingNav, setPendingNav] = useState<{
@@ -141,25 +140,8 @@ export function VerticalShell({
     };
   }, [pathname, isStandaloneUtilityRoute]);
 
-  // 路由切换时的极轻柔 GPU 淡入（160ms 纯 opacity + 6px 位移，去掉厚重 3D 翻页卡顿）
-  useEffect(() => {
-    if (isStandaloneUtilityRoute) return;
-    const viewEl = viewRef.current;
-    if (!viewEl) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const anim = viewEl.animate(
-      [
-        { opacity: 0.35, transform: "translate3d(0, 6px, 0)" },
-        { opacity: 1, transform: "translate3d(0, 0, 0)" },
-      ],
-      {
-        duration: 170,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      },
-    );
-    return () => anim.cancel();
-  }, [pathname, isStandaloneUtilityRoute]);
+  // 路由衔接交由 React <ViewTransition>（各 page 内方向性 enter/exit）与共享标题 morph 承担，
+  // 此处不再做 WAAPI 淡入，避免与整页快照转场叠加产生二次闪动。
 
   if (isStandaloneUtilityRoute) {
     return (
@@ -246,6 +228,7 @@ export function VerticalShell({
         <Link
           href="/"
           onClick={() => markNavClick("/")}
+          transitionTypes={["nav-back"]}
           className="qs-v-rail-title"
         >
           {siteTitle}
@@ -259,6 +242,9 @@ export function VerticalShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => markNavClick(item.href)}
+                transitionTypes={
+                  item.href === "/" ? ["nav-back"] : ["nav-forward"]
+                }
                 aria-current={active ? "page" : undefined}
                 className={`qs-v-rail-link${active ? " is-active" : ""}`}
               >
@@ -276,6 +262,7 @@ export function VerticalShell({
                 <Link
                   href="/admin"
                   onClick={() => markNavClick("/admin")}
+                  transitionTypes={["nav-forward"]}
                   aria-current={isAdminActive ? "page" : undefined}
                   className={`qs-v-rail-owner-link${isAdminActive ? " is-active" : ""}`}
                 >
@@ -284,6 +271,7 @@ export function VerticalShell({
                 <Link
                   href="/admin/editor"
                   onClick={() => markNavClick("/admin/editor")}
+                  transitionTypes={["nav-forward"]}
                   aria-current={isEditorActive ? "page" : undefined}
                   className={`qs-v-rail-owner-link${isEditorActive ? " is-active" : ""}`}
                 >
@@ -325,7 +313,7 @@ export function VerticalShell({
             <div className="qs-v-nav-progress" aria-hidden="true" />
           )}
 
-          <div ref={viewRef} className="qs-v-view">
+          <div className="qs-v-view">
             {children}
           </div>
 
@@ -338,6 +326,7 @@ export function VerticalShell({
               <Link
                 href="/admin"
                 onClick={() => markNavClick("/admin")}
+                transitionTypes={["nav-forward"]}
                 title="主人入口"
                 className="text-ink-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
@@ -375,6 +364,7 @@ export function VerticalShell({
               <Link
                 href="/study"
                 onClick={() => markNavClick("/study")}
+                transitionTypes={["nav-forward"]}
                 className="transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 前往书房 →

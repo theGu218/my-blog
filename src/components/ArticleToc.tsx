@@ -11,8 +11,9 @@ interface ArticleTocProps {
 
 /**
  * 文章目录：
- * - 窄屏与平板：文章顶部细线折叠目录；
- * - 宽屏：嵌入宣纸书卷右侧粘性边栏，与右侧常驻书脊安全隔开不重叠。
+ * - 窄屏与平板：文章顶部细线折叠目录（点锚点自动收起）；
+ * - 宽屏：嵌入宣纸书卷右侧粘性边栏，与右侧常驻书脊安全隔开不重叠；
+ * - 活性高亮采用「最后越过视口顶线的标题」算法，快速回滚不再滞留旧高亮。
  */
 export function ArticleToc({ items, variant = "both" }: ArticleTocProps) {
   const [activeId, setActiveId] = useState<string>(items[0]?.id ?? "");
@@ -20,40 +21,45 @@ export function ArticleToc({ items, variant = "both" }: ArticleTocProps) {
   useEffect(() => {
     if (items.length === 0) return;
 
-    const headingElements = items
-      .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => el !== null);
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      let current = items[0]?.id ?? "";
+      for (const item of items) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= 96) current = item.id;
+      }
+      setActiveId(current);
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
 
-    if (headingElements.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort(
-            (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-          );
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-80px 0px -65% 0px",
-        threshold: 0,
-      },
-    );
-
-    for (const el of headingElements) {
-      observer.observe(el);
-    }
-
-    return () => observer.disconnect();
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [items]);
 
   if (items.length === 0) return null;
 
   const showMobile = variant === "both" || variant === "mobile";
   const showSidebar = variant === "both" || variant === "sidebar";
+
+  const handleAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    id: string,
+  ) => {
+    setActiveId(id);
+    // 移动端折叠目录点选后自动收起，把屏幕还给正文
+    e.currentTarget.closest("details")?.removeAttribute("open");
+  };
 
   return (
     <>
@@ -70,6 +76,7 @@ export function ArticleToc({ items, variant = "both" }: ArticleTocProps) {
               >
                 <a
                   href={`#${item.id}`}
+                  onClick={(e) => handleAnchorClick(e, item.id)}
                   className="block py-0.5 text-muted transition-colors hover:text-accent"
                 >
                   {item.text}
@@ -98,7 +105,7 @@ export function ArticleToc({ items, variant = "both" }: ArticleTocProps) {
                 >
                   <a
                     href={`#${item.id}`}
-                    onClick={() => setActiveId(item.id)}
+                    onClick={(e) => handleAnchorClick(e, item.id)}
                     className={`block transition-colors ${
                       isActive
                         ? "font-medium text-accent"

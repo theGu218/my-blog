@@ -475,6 +475,7 @@ export function VerticalHomeView({
           </h2>
           <Link
             href="/study"
+            transitionTypes={["nav-forward"]}
             className="font-mono text-xs text-accent transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             进入书房 →
@@ -489,6 +490,7 @@ export function VerticalHomeView({
               <Link
                 key={`${post.visibility}-${post.slug}`}
                 href={`/posts/${encodeURIComponent(post.slug)}`}
+                transitionTypes={["nav-forward"]}
                 className="qs-row flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-4 text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <span
@@ -502,7 +504,12 @@ export function VerticalHomeView({
                 </span>
                 <span
                   className="qs-row-title min-w-0 flex-1 truncate font-serif text-base font-semibold hover:text-accent"
-                  style={{ viewTransitionName: `post-title-${post.slug}` }}
+                  style={
+                    {
+                      viewTransitionName: `post-title-${post.slug}`,
+                      viewTransitionClass: "qs-title",
+                    } as React.CSSProperties
+                  }
                 >
                   {post.title}
                 </span>

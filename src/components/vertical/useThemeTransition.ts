@@ -9,6 +9,7 @@ const DARK_THEME_COLOR = "#131311";
 type DocumentWithViewTransition = Document & {
   startViewTransition?: (updateCallback: () => void) => {
     ready: Promise<void>;
+    finished?: Promise<void>;
   };
 };
 
@@ -47,7 +48,15 @@ export function useThemeTransition() {
       const reduced = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      const doc = document as DocumentWithViewTransition;
+      const doc = document as DocumentWithViewTransition & {
+        activeViewTransition?: unknown;
+      };
+
+      // 已有转场在进行（如路由衔接）时直接落主题，避免互相打断产生 AbortError
+      if (doc.activeViewTransition) {
+        applyThemeToDocument(nextDark);
+        return;
+      }
 
       if (typeof doc.startViewTransition !== "function" || reduced) {
         applyThemeToDocument(nextDark);
@@ -69,9 +78,17 @@ export function useThemeTransition() {
         Math.max(y, window.innerHeight - y),
       );
 
+      // 主题切换期间抬升 root 层级做圆形扩散；结束即还原，避免压住路由转场组
+      root.classList.add("vt-theme");
       const transition = doc.startViewTransition(() => {
         applyThemeToDocument(nextDark);
       });
+      const dropThemeClass = () => root.classList.remove("vt-theme");
+      if (transition.finished) {
+        transition.finished.then(dropThemeClass, dropThemeClass);
+      } else {
+        dropThemeClass();
+      }
 
       transition.ready
         .then(() => {

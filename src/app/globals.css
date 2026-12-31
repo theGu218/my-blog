@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* 自托管思源宋体可变字重子集（站点语料字符集；缺字平滑回退本地宋体栈） */
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("/fonts/NotoSerifSC-subset.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* 手动切换白天 / 黑夜模式时使用 html.dark 或 [data-theme="dark"] 控制 */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
@@ -154,20 +163,206 @@ html.dark body,
 }
 
 /* ============================================================
- * View Transitions 开灯 / 关灯式圆形扩散昼夜切换
+ * View Transitions（Next 16 + React 19.3 原生，无需配置）
+ * - 昼夜切换：开灯 / 关灯式圆形扩散（仅 html.vt-theme 期间抬升 root 层级）
+ * - 路由衔接：内容组两段式方向滑动（.nav-forward / .nav-back）
+ * - Suspense 揭示：loading 让位 .qs-sink → 正文落定 .qs-rise
+ * - 共享标题：.morph 组 460ms 飞落
+ * - 书脊 qs-rail 命名锚定，全程不动
  * ============================================================ */
+::view-transition {
+  pointer-events: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root) {
+html.vt-theme::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html.vt-theme::view-transition-new(root) {
   z-index: 9999;
+}
+
+/* 书脊常驻锚定：不闪不动，压在滑动内容之上 */
+::view-transition-group(qs-rail) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(qs-rail) {
+  display: none;
+}
+
+::view-transition-new(qs-rail) {
+  animation: none;
+}
+
+/* 共享标题飞落（inline view-transition-class: qs-title） */
+::view-transition-group(.qs-title) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--v-ease);
+}
+
+::view-transition-image-pair(.qs-title) {
+  animation-name: qs-via-blur;
+}
+
+@keyframes qs-via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+
+/* 两段式方向滑动：旧页快沉（200ms），新页缓落（280ms，待旧页让位） */
+::view-transition-old(.nav-forward) {
+  --qs-slide: -28px;
+  animation:
+    200ms ease-in both qs-fade reverse,
+    200ms ease-in both qs-slide reverse;
+}
+
+::view-transition-new(.nav-forward) {
+  --qs-slide: 28px;
+  animation:
+    280ms var(--v-ease) 120ms both qs-fade,
+    380ms var(--v-ease) both qs-slide;
+}
+
+::view-transition-old(.nav-back) {
+  --qs-slide: 28px;
+  animation:
+    200ms ease-in both qs-fade reverse,
+    200ms ease-in both qs-slide reverse;
+}
+
+::view-transition-new(.nav-back) {
+  --qs-slide: -28px;
+  animation:
+    280ms var(--v-ease) 120ms both qs-fade,
+    380ms var(--v-ease) both qs-slide;
+}
+
+/* Suspense 揭示：loading 下沉让位，正文上浮落定 */
+::view-transition-old(.qs-sink) {
+  animation: 150ms ease-out both qs-fade reverse;
+}
+
+::view-transition-new(.qs-rise) {
+  animation:
+    210ms ease-in 150ms both qs-fade,
+    400ms var(--v-ease) both qs-rise-y;
+}
+
+@keyframes qs-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qs-slide {
+  from {
+    translate: var(--qs-slide, 0px);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+@keyframes qs-rise-y {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* loading 入戏：宣纸细线写出 + 朱砂墨点呼吸 */
+.qs-load-line {
+  height: 1px;
+  background: var(--line-strong);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: qs-ldraw 900ms var(--v-ease) forwards;
+}
+
+.qs-load-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: qs-lpulse 1s ease-in-out infinite;
+}
+
+.qs-load-rows i {
+  display: block;
+  height: 1px;
+  background: var(--line);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: qs-ldraw 700ms var(--v-ease) forwards;
+}
+
+.qs-load-rows i:nth-child(1) {
+  width: 72%;
+  animation-delay: 150ms;
+}
+
+.qs-load-rows i:nth-child(2) {
+  width: 88%;
+  animation-delay: 260ms;
+}
+
+.qs-load-rows i:nth-child(3) {
+  width: 60%;
+  animation-delay: 370ms;
+}
+
+@keyframes qs-ldraw {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes qs-lpulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-load-line,
+  .qs-load-rows i {
+    transform: scaleX(1);
+    animation: none;
+  }
+
+  .qs-load-dot {
+    animation: none;
+  }
 }
 
 /* ============================================================
@@ -729,7 +924,8 @@ html.dark .qs-v-ambient-inscription,
 
 html.dark .qs-v-rail,
 [data-theme="dark"] .qs-v-rail {
-  background-color: rgba(14, 18, 28, 0.9);
+  /* 步4 色温统一：书脊随纸面暖黑 token，冷色只留给背景星河 */
+  background-color: rgba(27, 27, 24, 0.92);
 }
 
 .qs-v-rail-title {
@@ -939,7 +1135,7 @@ html.dark .qs-v-rail,
 
 html.dark .qs-v-main,
 [data-theme="dark"] .qs-v-main {
-  background-color: rgba(11, 15, 24, 0.78);
+  background-color: rgba(19, 19, 17, 0.8);
   box-shadow: 0 22px 64px rgba(0, 0, 0, 0.42);
 }
 
@@ -2076,7 +2272,7 @@ html.dark .qs-v-scene-ink,
   [data-theme="dark"] .qs-v-main,
   html.dark .qs-v-main.is-wide,
   [data-theme="dark"] .qs-v-main.is-wide {
-    background-color: rgba(11, 15, 24, 0.88);
+    background-color: rgba(19, 19, 17, 0.88);
     box-shadow: none;
   }
 

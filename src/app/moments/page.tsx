@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/vertical/PageTransition";
 import { VerticalMomentsView } from "@/components/vertical/VerticalMomentsView";
 import { getViewerContext } from "@/lib/auth/server";
 import type { MomentVisibility } from "@/lib/content";
@@ -19,5 +20,9 @@ export default async function MomentsPage() {
 
   const moments = await readMoments(allowedMomentVisibilities);
 
-  return <VerticalMomentsView initialMoments={moments} isOwner={isOwner} />;
+  return (
+    <PageTransition>
+      <VerticalMomentsView initialMoments={moments} isOwner={isOwner} />
+    </PageTransition>
+  );
 }

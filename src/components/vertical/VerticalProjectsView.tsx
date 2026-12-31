@@ -500,6 +500,7 @@ export function VerticalProjectsView({
                     {proj.postSlug && (
                       <Link
                         href={`/posts/${encodeURIComponent(proj.postSlug)}`}
+                        transitionTypes={["nav-forward"]}
                         className="border-b border-accent pb-0.5 text-accent transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       >
                         复盘 ↗

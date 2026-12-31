@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageTransition } from "@/components/vertical/PageTransition";
 import {
   VerticalHomeView,
   type VerticalHomeRecentPost,
@@ -97,12 +98,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       };
 
   return (
-    <VerticalHomeView
-      initialProfile={visibleProfile}
-      isOwner={isOwner}
-      githubCalendar={githubCalendar}
-      writingCalendar={writingCalendar}
-      recentPosts={recentPosts}
-    />
+    <PageTransition>
+      <VerticalHomeView
+        initialProfile={visibleProfile}
+        isOwner={isOwner}
+        githubCalendar={githubCalendar}
+        writingCalendar={writingCalendar}
+        recentPosts={recentPosts}
+      />
+    </PageTransition>
   );
 }

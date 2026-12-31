@@ -58,15 +58,23 @@ function HighlightedText({
   terms: string[];
 }) {
   if (!text || terms.length === 0) return <>{text}</>;
-  const firstTerm = terms[0];
-  if (!firstTerm) return <>{text}</>;
-  const idx = text.toLowerCase().indexOf(firstTerm.toLowerCase());
-  if (idx === -1) return <>{text}</>;
+  // 全词全处标示（大小写不敏感），仍保持克制的下划线 sweep
+  const pattern = terms
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const re = new RegExp(`(${pattern})`, "gi");
+  const parts = text.split(re);
   return (
     <>
-      {text.slice(0, idx)}
-      <mark className="qs-v-mark">{text.slice(idx, idx + firstTerm.length)}</mark>
-      {text.slice(idx + firstTerm.length)}
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <mark key={`${part}-${i}`} className="qs-v-mark">
+            {part}
+          </mark>
+        ) : (
+          <span key={`${part}-${i}`}>{part}</span>
+        ),
+      )}
     </>
   );
 }
@@ -90,6 +98,8 @@ export function VerticalStudyView({
   const walkIconRef = useRef<HTMLSpanElement>(null);
 
   const [query, setQuery] = useState(initialQuery);
+  // 输入即时回显，检索/URL 同步防抖 180ms，避免每键全量过滤与列表闪动
+  const [queryInput, setQueryInput] = useState(initialQuery);
   const [compact, setCompact] = useState(initialView === "compact");
   const [filter, setFilter] = useState<StudyFilter>(() => {
     if (initialCategory) return { kind: "cat", value: initialCategory };
@@ -97,6 +107,12 @@ export function VerticalStudyView({
     if (initialYear) return { kind: "year", value: initialYear };
     return { kind: "all" };
   });
+
+  // 检索防抖：输入停顿 180ms 后才落地到过滤与地址栏
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(queryInput), 180);
+    return () => window.clearTimeout(timer);
+  }, [queryInput]);
 
   // 将检索、筛选与视图态同步至地址栏，刷新不丢状态
   useEffect(() => {
@@ -199,7 +215,7 @@ export function VerticalStudyView({
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredPosts]);
 
-  // 列表变更时的轻量逐行 stagger（4ms，遵循 reduced-motion）
+  // 列表变更时的轻量逐行 stagger：仅在筛选/视图切换时跑，检索防抖落地不重跑（避免打字闪动）
   useEffect(() => {
     const el = rowsRef.current;
     if (!el) return;
@@ -218,7 +234,7 @@ export function VerticalStudyView({
         },
       );
     });
-  }, [filteredPosts.length, compact, filter, query]);
+  }, [compact, filter]);
 
   const headingLabel = useMemo(() => {
     if (terms.length > 0) return "检索结果";
@@ -256,7 +272,9 @@ export function VerticalStudyView({
         { duration: 320, easing: SPRING },
       );
       window.setTimeout(() => {
-        router.push(`/posts/${encodeURIComponent(picked.slug)}`);
+        router.push(`/posts/${encodeURIComponent(picked.slug)}`, {
+          transitionTypes: ["nav-forward"],
+        });
       }, 180);
       return;
     }
@@ -266,6 +284,7 @@ export function VerticalStudyView({
 
   const resetFilters = () => {
     setQuery("");
+    setQueryInput("");
     setFilter({ kind: "all" });
   };
 
@@ -279,8 +298,8 @@ export function VerticalStudyView({
           <div className="qs-v-search-wrap">
             <input
               type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
               placeholder={isOwner ? "搜索标题、标签或正文…" : "搜索公开文章…"}
               aria-label="全文检索札记"
             />
@@ -493,6 +512,7 @@ export function VerticalStudyView({
                       >
                         <Link
                           href={`/posts/${encodeURIComponent(post.slug)}`}
+                          transitionTypes={["nav-forward"]}
                           className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <span className="qs-v-entry-go" aria-hidden="true">
@@ -526,9 +546,12 @@ export function VerticalStudyView({
 
                           <span
                             className="qs-v-entry-title"
-                            style={{
-                              viewTransitionName: `post-title-${post.slug}`,
-                            }}
+                            style={
+                              {
+                                viewTransitionName: `post-title-${post.slug}`,
+                                viewTransitionClass: "qs-title",
+                              } as React.CSSProperties
+                            }
                           >
                             <HighlightedText text={post.title} terms={terms} />
                           </span>

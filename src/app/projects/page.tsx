@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageTransition } from "@/components/vertical/PageTransition";
 import { VerticalProjectsView } from "@/components/vertical/VerticalProjectsView";
 import { getViewerContext } from "@/lib/auth/server";
 import { readPosts, readProfile } from "@/lib/content/cached-read";
@@ -17,10 +18,12 @@ export default async function ProjectsPage() {
   ]);
 
   return (
-    <VerticalProjectsView
-      initialProfile={profile}
-      isOwner={isOwner}
-      availablePosts={posts.map((p) => ({ slug: p.slug, title: p.title }))}
-    />
+    <PageTransition>
+      <VerticalProjectsView
+        initialProfile={profile}
+        isOwner={isOwner}
+        availablePosts={posts.map((p) => ({ slug: p.slug, title: p.title }))}
+      />
+    </PageTransition>
   );
 }
