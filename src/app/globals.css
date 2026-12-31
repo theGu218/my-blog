@@ -1491,49 +1491,40 @@ mark.qs-v-mark::after {
   }
 }
 
-/* ---- 浮光（微旋错落纸条流） ---- */
-.qs-v-slips {
-  margin-top: 28px;
-  max-width: 40em;
+/* ---- 浮光（一根时间串 × 杂志折叠手账 + 6 组 60fps 纸墨动效） ---- */
+:root {
+  --qs-m-paper-cut: #F8F5EE;
+  --qs-m-card: #FCF9F2;
+  --qs-m-note: #FAF5EA;
+  --qs-m-polaroid: #FDFBF6;
+  --qs-m-fold-flap: #E7DEC9;
+  --qs-m-line: rgba(116, 98, 78, 0.17);
+  --qs-m-line-strong: rgba(116, 98, 78, 0.30);
+  --qs-m-shadow: 0 7px 22px rgba(88, 68, 48, 0.075), 0 1px 3px rgba(88, 68, 48, 0.05);
+  --qs-m-photo-shadow: 0 10px 24px rgba(74, 56, 38, 0.115), 0 2px 5px rgba(74, 56, 38, 0.06);
+  --qs-m-tape-cinnabar: rgba(176, 82, 68, 0.19);
+  --qs-m-tape-ochre: rgba(186, 148, 92, 0.22);
+  --qs-m-tape-mist: rgba(130, 144, 164, 0.19);
+  --qs-m-ruled: rgba(96, 78, 58, 0.06);
+  --qs-m-dot-grid: rgba(96, 78, 58, 0.095);
 }
 
-.qs-v-slip {
-  position: relative;
-  border: 1px solid var(--line);
-  background-color: var(--bg-card);
-  padding: 14px 16px 12px;
-  margin-bottom: 18px;
-  transform: rotate(var(--rot, 0deg));
-  transition:
-    transform 300ms var(--v-ease),
-    border-color var(--v-dur-fast) var(--v-ease);
-}
-
-.qs-v-slip:nth-child(even) {
-  margin-left: 44px;
-}
-
-.qs-v-slip:hover {
-  transform: rotate(0deg) translateY(-2px);
-  border-color: var(--line-strong);
-}
-
-.qs-v-slip-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-muted);
-}
-
-.qs-v-slip-head::before {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background-color: var(--accent);
-  flex-shrink: 0;
+[data-theme="dark"],
+html.dark {
+  --qs-m-paper-cut: #101522;
+  --qs-m-card: #161C2B;
+  --qs-m-note: #1A2133;
+  --qs-m-polaroid: #1E2538;
+  --qs-m-fold-flap: #252E45;
+  --qs-m-line: rgba(232, 224, 210, 0.13);
+  --qs-m-line-strong: rgba(232, 224, 210, 0.26);
+  --qs-m-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  --qs-m-photo-shadow: 0 14px 32px rgba(0, 0, 0, 0.46);
+  --qs-m-tape-cinnabar: rgba(216, 107, 91, 0.24);
+  --qs-m-tape-ochre: rgba(214, 174, 114, 0.24);
+  --qs-m-tape-mist: rgba(148, 170, 204, 0.22);
+  --qs-m-ruled: rgba(232, 224, 210, 0.055);
+  --qs-m-dot-grid: rgba(232, 224, 210, 0.075);
 }
 
 .qs-v-slip-priv {
@@ -1543,15 +1534,382 @@ mark.qs-v-mark::after {
   padding: 2px 4px;
   border: 1px solid var(--accent);
   color: var(--accent);
-  transform: rotate(-3deg);
+  transform: rotate(-4deg);
 }
 
 .qs-v-composer {
-  border: 1px dashed var(--line-strong);
-  background: transparent;
-  padding: 14px 16px;
-  margin: 24px 0 26px;
-  max-width: 40em;
+  border: 1px dashed var(--qs-m-line-strong);
+  background-color: var(--qs-m-note);
+  padding: 15px 18px;
+  margin: 22px 0 26px;
+  max-width: 780px;
+  border-radius: 2px;
+}
+
+.qs-m-stream {
+  background-image: radial-gradient(var(--qs-m-dot-grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: -4px -4px;
+}
+
+/* 标签滑标丝滑游走 */
+.qs-m-tag-indicator {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  height: 1.5px;
+  background-color: var(--accent);
+  transition:
+    transform 320ms var(--v-ease),
+    width 320ms var(--v-ease);
+  pointer-events: none;
+}
+
+/* 月份卷轴抽屉平滑折叠（CSS Grid 0fr <-> 1fr） */
+.qs-m-drawer {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 460ms var(--v-ease),
+    opacity 320ms ease;
+}
+
+.qs-m-drawer.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.qs-m-drawer-inner {
+  overflow: hidden;
+  padding-left: 14px;
+  margin-left: -14px;
+  padding-right: 10px;
+  margin-right: -10px;
+}
+
+.qs-m-drawer-body {
+  padding-top: 8px;
+  padding-bottom: 12px;
+  transform: translate3d(0, 0, 0);
+  transition: transform 420ms var(--v-ease);
+}
+
+.qs-m-drawer.is-collapsed .qs-m-drawer-body {
+  transform: translate3d(0, -10px, 0);
+}
+
+.qs-m-fold-sign {
+  transition: transform 320ms var(--v-ease);
+}
+
+.qs-m-month-btn[aria-expanded="false"] .qs-m-fold-sign {
+  transform: rotate(90deg);
+}
+
+/* 左侧时间串与随滚绘出的朱砂墨线（从首个朱砂节点圆心整齐垂下） */
+.qs-m-track::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 8px;
+  left: 0;
+  width: 1px;
+  background-color: var(--qs-m-line);
+  pointer-events: none;
+}
+
+.qs-m-ink-progress {
+  top: 14px;
+  bottom: 8px;
+  left: 0;
+  background: linear-gradient(to bottom, var(--accent), var(--qs-m-line-strong));
+  opacity: 0.65;
+  transform-origin: top center;
+  transform: scaleY(var(--ink-p, 1));
+  transition: transform 240ms var(--v-ease);
+  will-change: transform;
+}
+
+.qs-m-dot {
+  background-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px var(--qs-m-paper-cut);
+  opacity: 0;
+  transform: scale(0.35);
+  transition:
+    opacity 360ms ease,
+    transform 460ms var(--v-spring);
+}
+
+.qs-m-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes qs-m-dot-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* 双层纸页交错落桌入场（方式 1：只播一次不回闪） */
+.qs-m-beat .qs-m-layer-photo {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0) scale(0.985);
+  transition:
+    opacity 520ms var(--v-ease),
+    transform 560ms var(--v-ease);
+  will-change: transform, opacity;
+}
+
+.qs-m-beat .qs-m-layer-note {
+  opacity: 0;
+  transform: translate3d(var(--enter-x, 18px), 14px, 0) scale(0.985);
+  transition:
+    opacity 500ms var(--v-ease) 95ms,
+    transform 560ms var(--v-ease) 95ms;
+  will-change: transform, opacity;
+}
+
+.qs-m-beat .qs-m-layer-tape {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scaleY(1.16) rotate(var(--tr, -4deg));
+  transition:
+    opacity 380ms ease 180ms,
+    transform 420ms var(--v-ease) 180ms;
+}
+
+.qs-m-beat.is-in .qs-m-layer-photo,
+.qs-m-beat.is-in .qs-m-layer-note {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.qs-m-beat.is-in .qs-m-layer-tape {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scaleY(1) rotate(var(--tr, -4deg));
+}
+
+.qs-m-beat.is-in .qs-m-dot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.qs-m-beat.is-in .qs-m-dot::after {
+  animation: qs-m-dot-ripple 900ms var(--v-ease) 120ms 1 forwards;
+}
+
+/* 拍立得相纸：微倾悬停回正 + 午后斜阳扫光 */
+.qs-m-polaroid {
+  position: relative;
+  background-color: var(--qs-m-polaroid);
+  border: 1px solid var(--qs-m-line);
+  box-shadow: var(--qs-m-photo-shadow);
+  transform: rotate(var(--pr, 0deg));
+  transition:
+    transform 340ms var(--v-ease),
+    box-shadow 340ms ease;
+}
+
+.qs-m-polaroid:hover {
+  transform: rotate(0deg) translate3d(0, -5px, 0) scale(1.016);
+  z-index: 15;
+}
+
+.qs-m-photo-frame {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--bg-subtle);
+}
+
+.qs-m-photo-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 18%,
+    rgba(255, 250, 236, 0.30) 48%,
+    rgba(255, 250, 236, 0.06) 62%,
+    transparent 80%
+  );
+  transform: translate3d(-135%, 0, 0);
+  transition: transform 680ms var(--v-ease);
+  pointer-events: none;
+}
+
+.qs-m-polaroid:hover .qs-m-photo-frame::after {
+  transform: translate3d(135%, 0, 0);
+}
+
+/* 双图叠放拍立得：悬停整组指尖微张 */
+.qs-m-photo-pair .qs-m-pair-back {
+  z-index: 2;
+  transform: rotate(-2.2deg);
+  transition:
+    transform 380ms var(--v-ease),
+    box-shadow 340ms ease;
+}
+
+.qs-m-photo-pair .qs-m-pair-front {
+  z-index: 3;
+  transform: rotate(2.6deg);
+  transition:
+    transform 380ms var(--v-ease),
+    box-shadow 340ms ease;
+}
+
+.qs-m-photo-pair:hover .qs-m-pair-back {
+  transform: rotate(-3.4deg) translate3d(-6px, -3px, 0);
+}
+
+.qs-m-photo-pair:hover .qs-m-pair-front {
+  transform: rotate(3.8deg) translate3d(7px, 4px, 0);
+}
+
+.qs-m-photo-pair .qs-m-pair-back:hover {
+  transform: rotate(0deg) translate3d(-4px, -6px, 0) scale(1.025);
+  z-index: 18;
+}
+
+.qs-m-photo-pair .qs-m-pair-front:hover {
+  transform: rotate(0deg) translate3d(4px, -5px, 0) scale(1.025);
+  z-index: 19;
+}
+
+/* 折角宣纸便签 + 悬停折角轻掀 */
+.qs-m-fold-note {
+  position: relative;
+  border-radius: 2px;
+  box-shadow: var(--qs-m-shadow);
+  transform: rotate(var(--r, 0deg));
+  transition:
+    transform 340ms var(--v-ease),
+    box-shadow 340ms ease;
+}
+
+.qs-m-fold-note:hover {
+  transform: rotate(0deg) translate3d(0, -3px, 0);
+  z-index: 14;
+}
+
+.qs-m-card-paper {
+  background-color: var(--qs-m-card);
+  border: 1px solid var(--qs-m-line-strong);
+}
+
+.qs-m-note-paper {
+  background-color: var(--qs-m-note);
+  border: 1px solid var(--qs-m-line);
+}
+
+.qs-m-ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    var(--qs-m-ruled) 27px,
+    var(--qs-m-ruled) 28px
+  );
+}
+
+.qs-m-fold-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 21px;
+  height: 21px;
+  transform-origin: top right;
+  transition: transform 300ms var(--v-ease);
+  pointer-events: none;
+}
+
+.qs-m-fold-note:hover .qs-m-fold-corner {
+  transform: scale(1.18);
+}
+
+.qs-m-fold-cut {
+  fill: var(--qs-m-paper-cut);
+}
+
+.qs-m-fold-flap {
+  fill: var(--qs-m-fold-flap);
+}
+
+.qs-m-fold-edge {
+  stroke: var(--qs-m-line-strong);
+}
+
+/* 半透斜纹和纸胶带（三款克制暖雅色调） */
+.qs-m-tape {
+  position: absolute;
+  height: 17px;
+  width: 66px;
+  pointer-events: none;
+  clip-path: polygon(
+    2% 0%, 98% 0%, 100% 18%, 97% 36%, 100% 54%, 97% 74%, 100% 92%, 98% 100%,
+    2% 100%, 0% 84%, 3% 66%, 0% 48%, 3% 28%, 0% 12%
+  );
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.14) 0px,
+    rgba(255, 255, 255, 0.14) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  box-shadow: 0 1px 2px rgba(72, 56, 40, 0.08);
+}
+
+.qs-m-tape-cinnabar {
+  background-color: var(--qs-m-tape-cinnabar);
+}
+
+.qs-m-tape-ochre {
+  background-color: var(--qs-m-tape-ochre);
+}
+
+.qs-m-tape-mist {
+  background-color: var(--qs-m-tape-mist);
+}
+
+/* 灯箱平滑入场 */
+@keyframes qs-lightbox-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes qs-lightbox-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.qs-lightbox-overlay {
+  animation: qs-lightbox-fade 220ms ease both;
+}
+
+.qs-lightbox-card {
+  animation: qs-lightbox-pop 300ms var(--v-ease) both;
 }
 
 /* ---- 项目（无圆角共享细线格壁多宝格） ---- */
@@ -1798,10 +2156,6 @@ html.dark .qs-v-scene-ink,
     margin-bottom: 8px;
   }
 
-  .qs-v-slip:nth-child(even) {
-    margin-left: 0;
-  }
-
   .qs-v-shelf {
     grid-template-columns: 1fr;
   }
@@ -1834,10 +2188,38 @@ html.dark .qs-v-scene-ink,
   .qs-v-entry-title,
   .qs-v-entry-title::after,
   .qs-v-entry-go,
-  .qs-v-slip,
   .qs-v-cover-inner,
-  .qs-v-cell-title {
+  .qs-v-cell-title,
+  .qs-m-drawer,
+  .qs-m-drawer-body,
+  .qs-m-fold-sign,
+  .qs-m-tag-indicator,
+  .qs-m-ink-progress,
+  .qs-m-polaroid,
+  .qs-m-photo-frame::after,
+  .qs-m-pair-back,
+  .qs-m-pair-front,
+  .qs-m-fold-note,
+  .qs-m-fold-corner,
+  .qs-m-dot,
+  .qs-m-layer-photo,
+  .qs-m-layer-note,
+  .qs-m-layer-tape {
     transition: none !important;
+    animation: none !important;
+  }
+
+  .qs-m-beat .qs-m-layer-photo,
+  .qs-m-beat .qs-m-layer-note,
+  .qs-m-beat .qs-m-layer-tape,
+  .qs-m-beat .qs-m-dot {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .qs-lightbox-overlay,
+  .qs-lightbox-card {
+    animation: none !important;
   }
 
   mark.qs-v-mark::after {

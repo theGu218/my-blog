@@ -66,9 +66,9 @@ export function VerticalLightbox({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(10,10,9,0.78)] p-5 overscroll-contain backdrop-blur-xs"
+      className="qs-lightbox-overlay fixed inset-0 z-50 flex items-center justify-center bg-[rgba(10,10,9,0.78)] p-5 overscroll-contain"
     >
-      <div className="w-full max-w-[680px] overflow-hidden rounded-[6px] border border-line-strong bg-background">
+      <div className="qs-lightbox-card w-full max-w-[680px] overflow-hidden rounded-[4px] border border-line-strong bg-background shadow-2xl">
         <div className="flex max-h-[66vh] items-center justify-center bg-surface-subtle p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
