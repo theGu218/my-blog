@@ -18,7 +18,9 @@ import {
   buildBlogWritingCalendar,
   countPlainWords,
   fetchGitHubContributionCalendar,
+  getBeijingIsoDate,
   resolveGitHubUsername,
+  resolveHeatmapYears,
 } from "@/lib/github-contributions";
 
 export const dynamic = "force-dynamic";
@@ -65,18 +67,31 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     readMoments(allowedMomentVisibilities),
   ]);
 
-  const ghUsername = resolveGitHubUsername(profile.links);
-  const githubCalendar = await fetchGitHubContributionCalendar({
-    username: ghUsername,
-  });
-
   const momentWritingRecords = moments.map((m) => ({
     date: m.createdAt.slice(0, 10),
     words: countPlainWords(m.content),
   }));
+  const todayBeijing = getBeijingIsoDate();
+  const heatmapYears = resolveHeatmapYears({
+    referenceIsoDate: todayBeijing,
+    extraDates: [
+      ...fullPosts.map((p) => p.date),
+      ...momentWritingRecords.map((m) => m.date),
+    ],
+  });
+
+  const ghUsername = resolveGitHubUsername(profile.links);
+  const githubCalendar = await fetchGitHubContributionCalendar({
+    username: ghUsername,
+    referenceIsoDate: todayBeijing,
+    years: heatmapYears,
+  });
+
   const writingCalendar = buildBlogWritingCalendar(
     fullPosts,
     momentWritingRecords,
+    todayBeijing,
+    heatmapYears,
   );
 
   const recentPosts: VerticalHomeRecentPost[] = fullPosts
