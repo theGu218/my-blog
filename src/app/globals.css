@@ -1554,6 +1554,303 @@ html.dark .qs-v-polaroid,
   outline-offset: 2px;
 }
 
+.qs-v-drawer-submonths {
+  padding-left: 14px;
+  padding-bottom: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qs-v-drawer-subbtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink-muted);
+  padding: 3px 2px;
+  transition: color var(--v-dur-fast) var(--v-ease);
+}
+
+.qs-v-drawer-subbtn .n {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-left: auto;
+  opacity: 0.8;
+}
+
+.qs-v-drawer-subbtn:hover {
+  color: var(--ink-primary);
+}
+
+.qs-v-drawer-subbtn.is-sel {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.qs-v-drawer-subbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- 书房「曲水流觞 · 双缕流光缠丝 + 清透玻璃星璃珠」时间轴 ---- */
+:root {
+  --qs-study-sheet-solid: #FAF7F0;
+  --qs-orb-body: radial-gradient(
+    circle at 32% 27%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(224, 242, 246, 0.78) 26%,
+    rgba(136, 186, 202, 0.52) 58%,
+    rgba(72, 122, 142, 0.58) 87%,
+    rgba(242, 250, 252, 0.86) 100%
+  );
+  --qs-orb-border: rgba(108, 156, 174, 0.58);
+  --qs-orb-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.98),
+    inset -2.5px -3.5px 4.5px rgba(206, 244, 250, 0.82),
+    inset 1px 1.5px 3px rgba(52, 92, 108, 0.28),
+    0 2px 9px rgba(68, 114, 130, 0.32);
+  --qs-orb-shadow-hover:
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 1),
+    inset -2.5px -3.5px 5.5px rgba(214, 248, 252, 0.94),
+    0 4px 14px rgba(68, 124, 144, 0.48);
+  --qs-orb-caustic: radial-gradient(
+    ellipse,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(182, 234, 246, 0.68) 60%,
+    transparent 100%
+  );
+  --qs-silk-c1: rgba(88, 138, 156, 0.58);
+  --qs-silk-c2: rgba(168, 114, 92, 0.38);
+  --qs-silk-c3: rgba(94, 142, 156, 0.36);
+  --qs-silk-glow: rgba(112, 162, 178, 0.2);
+  --qs-silk-twin: rgba(168, 92, 76, 0.28);
+  --qs-knot-ring: rgba(96, 142, 158, 0.62);
+  --qs-knot-core: rgba(168, 59, 46, 0.88);
+}
+
+[data-theme="dark"],
+html.dark {
+  --qs-study-sheet-solid: #151513;
+  --qs-orb-body: radial-gradient(
+    circle at 32% 27%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(214, 236, 255, 0.56) 24%,
+    rgba(118, 166, 228, 0.32) 56%,
+    rgba(28, 50, 88, 0.62) 86%,
+    rgba(210, 236, 255, 0.55) 100%
+  );
+  --qs-orb-border: rgba(226, 242, 255, 0.58);
+  --qs-orb-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.88),
+    inset -2.5px -3.5px 4.5px rgba(164, 216, 255, 0.58),
+    inset 1px 2px 3.5px rgba(8, 16, 36, 0.52),
+    0 0 14px rgba(154, 204, 255, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.48);
+  --qs-orb-shadow-hover:
+    inset 0 1.5px 2.5px rgba(255, 255, 255, 0.98),
+    inset -2.5px -3.5px 5.5px rgba(190, 228, 255, 0.84),
+    0 0 22px rgba(178, 222, 255, 0.72),
+    0 3px 9px rgba(0, 0, 0, 0.55);
+  --qs-orb-caustic: radial-gradient(
+    ellipse,
+    rgba(255, 242, 206, 0.9) 0%,
+    rgba(164, 218, 255, 0.58) 58%,
+    transparent 100%
+  );
+  --qs-silk-c1: rgba(182, 218, 255, 0.62);
+  --qs-silk-c2: rgba(252, 228, 178, 0.42);
+  --qs-silk-c3: rgba(154, 198, 248, 0.36);
+  --qs-silk-glow: rgba(160, 208, 255, 0.22);
+  --qs-silk-twin: rgba(252, 232, 190, 0.32);
+  --qs-knot-ring: rgba(198, 226, 255, 0.62);
+  --qs-knot-core: rgba(255, 238, 198, 0.95);
+}
+
+.qs-v-curve-track {
+  --qs-gutter: 64px;
+  --qs-center: 30px;
+  --qs-amp: 17px;
+  position: relative;
+  padding-left: var(--qs-gutter);
+}
+
+.qs-v-silk-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--qs-gutter);
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes qs-v-silk-shimmer {
+  0%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dashoffset: -44;
+  }
+}
+
+.qs-v-silk-shimmer {
+  stroke-dasharray: 14 74;
+  animation: qs-v-silk-shimmer 7s ease-in-out infinite;
+}
+
+/* 年份菱形玉扣（落于曲线中轴 --qs-center） */
+.qs-v-year-knot {
+  position: absolute;
+  top: 15px;
+  left: calc(var(--qs-center) - 5.5px - var(--qs-gutter));
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border: 1.25px solid var(--qs-knot-ring);
+  background-color: var(--qs-study-sheet-solid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  box-shadow: 0 0 0 3px var(--qs-study-sheet-solid);
+}
+
+.qs-v-year-knot::after {
+  content: "";
+  width: 4.5px;
+  height: 4.5px;
+  background-color: var(--qs-knot-core);
+}
+
+/* 月份节点：立体清透玻璃星璃珠（直径 20px，沿中轴左右 ±17px 错落挂丝） */
+.qs-v-liuli-orb {
+  position: absolute;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--qs-orb-body);
+  border: 1px solid var(--qs-orb-border);
+  box-shadow: var(--qs-orb-shadow);
+  z-index: 3;
+  transform-origin: center;
+  transition:
+    transform 340ms var(--v-spring),
+    box-shadow 280ms ease,
+    opacity 240ms ease,
+    filter 240ms ease;
+}
+
+.qs-v-liuli-orb.is-left {
+  left: calc(var(--qs-center) - var(--qs-amp) - 10px - var(--qs-gutter));
+}
+
+.qs-v-liuli-orb.is-right {
+  left: calc(var(--qs-center) + var(--qs-amp) - 10px - var(--qs-gutter));
+}
+
+.qs-v-liuli-orb::before {
+  content: "";
+  position: absolute;
+  top: 2.4px;
+  left: 3.2px;
+  width: 7px;
+  height: 3.8px;
+  border-radius: 9999px;
+  transform: rotate(-32deg);
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 255, 255, 0.48) 55%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.qs-v-liuli-orb::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  right: 2.4px;
+  width: 8px;
+  height: 4.6px;
+  border-radius: 9999px;
+  transform: rotate(-28deg);
+  background: var(--qs-orb-caustic);
+  filter: blur(0.5px);
+  pointer-events: none;
+}
+
+.qs-v-month-block:hover .qs-v-liuli-orb,
+.qs-v-month-btn:focus-visible .qs-v-liuli-orb {
+  transform: scale(1.16);
+  box-shadow: var(--qs-orb-shadow-hover);
+}
+
+.qs-v-month-block.is-folded .qs-v-liuli-orb {
+  transform: scale(0.84);
+  opacity: 0.62;
+  filter: saturate(0.72);
+}
+
+.qs-v-month-block.is-folded:hover .qs-v-liuli-orb {
+  transform: scale(1.04);
+  opacity: 0.96;
+  filter: saturate(1);
+}
+
+.qs-v-month-btn {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0 8px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.qs-v-month-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.qs-v-month-btn:hover .qs-v-month-label {
+  color: var(--accent);
+}
+
+.qs-v-month-drawer {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 360ms var(--v-ease),
+    opacity 240ms ease;
+}
+
+.qs-v-month-drawer.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.qs-v-month-drawer-inner {
+  overflow: hidden;
+}
+
+.qs-v-month-drawer-inner .qs-v-entry:last-child {
+  border-bottom-color: transparent;
+}
+
 .qs-v-entry {
   display: block;
   padding: 18px 2px;
@@ -2353,6 +2650,45 @@ html.dark .qs-v-scene-ink,
     padding: 4px 0;
   }
 
+  .qs-v-drawer-submonths {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding-left: 8px;
+    padding-bottom: 0;
+    gap: 4px 10px;
+  }
+
+  .qs-v-drawer-subbtn {
+    width: auto;
+    padding: 3px 0;
+  }
+
+  .qs-v-curve-track {
+    --qs-gutter: 42px;
+    --qs-center: 19px;
+    --qs-amp: 9px;
+  }
+
+  .qs-v-year-knot {
+    top: 14px;
+    left: calc(var(--qs-center) - 5px - var(--qs-gutter));
+    width: 10px;
+    height: 10px;
+  }
+
+  .qs-v-liuli-orb {
+    width: 18px;
+    height: 18px;
+  }
+
+  .qs-v-liuli-orb.is-left {
+    left: calc(var(--qs-center) - var(--qs-amp) - 9px - var(--qs-gutter));
+  }
+
+  .qs-v-liuli-orb.is-right {
+    left: calc(var(--qs-center) + var(--qs-amp) - 9px - var(--qs-gutter));
+  }
+
   .qs-v-search-wrap {
     flex-basis: 100%;
     margin-bottom: 8px;
@@ -2390,6 +2726,9 @@ html.dark .qs-v-scene-ink,
   .qs-v-entry-title,
   .qs-v-entry-title::after,
   .qs-v-entry-go,
+  .qs-v-liuli-orb,
+  .qs-v-month-drawer,
+  .qs-v-silk-shimmer,
   .qs-v-cover-inner,
   .qs-v-cell-title,
   .qs-m-drawer,
@@ -2426,5 +2765,9 @@ html.dark .qs-v-scene-ink,
 
   mark.qs-v-mark::after {
     animation: none !important;
+  }
+
+  .qs-v-silk-shimmer {
+    opacity: 0 !important;
   }
 }

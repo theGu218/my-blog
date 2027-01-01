@@ -129,7 +129,13 @@ export default async function PostPage({ params }: PostPageProps) {
               {timeline.displayDate}
             </span>
             {timeline.subDateLabel && (
-              <span>({timeline.subDateLabel})</span>
+              <span
+                className={
+                  timeline.isMemoryNote ? "italic text-accent" : undefined
+                }
+              >
+                ({timeline.subDateLabel})
+              </span>
             )}
             {post.updatedAt && post.updatedAt !== post.date && (
               <span>· 更新于 {post.updatedAt}</span>

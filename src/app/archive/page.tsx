@@ -6,6 +6,7 @@ interface ArchiveRedirectProps {
     category?: string | string[];
     tag?: string | string[];
     year?: string | string[];
+    month?: string | string[];
   }>;
 }
 
@@ -23,11 +24,13 @@ export default async function ArchiveRedirectPage({
   const category = firstParam(sp.category);
   const tag = firstParam(sp.tag);
   const year = firstParam(sp.year);
+  const month = firstParam(sp.month);
 
   if (q) params.set("q", q);
   if (category) params.set("category", category);
   if (tag) params.set("tag", tag);
   if (year) params.set("year", year);
+  if (month) params.set("month", month);
 
   const qs = params.toString();
   redirect(qs ? `/study?${qs}` : "/study");

@@ -147,9 +147,86 @@ describe("档案扩展字段、模糊日期与那年今日", () => {
 
     const info = getPostTimelineInfo(parsed);
     assert.equal(info.year, "2026");
-    assert.equal(info.isFuzzy, true);
-    assert.equal(info.displayDate, "2026 年某个下午");
-    assert.equal(info.subDateLabel, "讲述于 2026-12-27");
+    assert.equal(info.month, "12");
+    assert.equal(info.isFuzzy, false);
+    assert.equal(info.displayDate, "2026-12-27");
+    assert.equal(info.subDateLabel, "追忆 2026 年某个下午");
+    assert.equal(info.isMemoryNote, true);
+  });
+
+  it("跨年总结/追忆文章应按发表日归入发表年月并置顶，同时保留追忆附注与无 date 兜底", async () => {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "gewu-timeline-a-"));
+    try {
+      const repo = new LocalContentRepository(tempDir);
+
+      await repo.savePost({
+        slug: "2026-12-10-old-note",
+        visibility: "public",
+        title: "十二月初随笔",
+        date: "2026-12-10",
+        category: "随笔",
+        tags: [],
+        summary: "2026 年旧文",
+        content: "2026 年 12 月写下的记录。",
+      });
+
+      await repo.savePost({
+        slug: "2027-01-02-ai-era-2026",
+        visibility: "public",
+        title: "2026：一个值得被铭记的 AI 年代",
+        date: "2027-01-02",
+        eventFuzzyDate: "2026 年",
+        toldDate: "2027-01-02",
+        source: "chatgpt",
+        category: "留迹",
+        tags: ["2026", "AI"],
+        summary: "跨年回顾",
+        content: "在 2027 年初回顾 2026 年的 AI 浪潮。",
+      });
+
+      const list = await repo.listPosts(["public"]);
+      assert.deepEqual(
+        list.map((p) => p.slug),
+        ["2027-01-02-ai-era-2026", "2026-12-10-old-note"],
+      );
+
+      const topInfo = getPostTimelineInfo(list[0]!);
+      assert.equal(topInfo.year, "2027");
+      assert.equal(topInfo.month, "01");
+      assert.equal(topInfo.sortDate, "2027-01-02");
+      assert.equal(topInfo.displayDate, "2027-01-02");
+      assert.equal(topInfo.isFuzzy, false);
+      assert.equal(topInfo.subDateLabel, "追忆 2026 年");
+      assert.equal(topInfo.isMemoryNote, true);
+
+      // 检索按发表年 2027 与追忆年 2026 均可召回，且那年今日绝不误命中模糊日期
+      const hits2027 = await repo.searchPosts({
+        visibilities: ["public"],
+        year: "2027",
+      });
+      assert.deepEqual(
+        hits2027.map((h) => h.post.slug),
+        ["2027-01-02-ai-era-2026"],
+      );
+      const hits2026 = await repo.searchPosts({
+        visibilities: ["public"],
+        year: "2026",
+      });
+      assert.equal(hits2026.length, 2);
+      assert.deepEqual(matchOnThisDay(list, "01-02", "2028"), []);
+
+      // 无 date / toldDate 仅有模糊时间时仍优雅回退
+      const onlyFuzzy = getPostTimelineInfo({
+        date: "",
+        eventFuzzyDate: "2024 年某个夏天",
+      });
+      assert.equal(onlyFuzzy.year, "2024");
+      assert.equal(onlyFuzzy.month, "");
+      assert.equal(onlyFuzzy.isFuzzy, true);
+      assert.equal(onlyFuzzy.displayDate, "2024 年某个夏天");
+    } finally {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    }
   });
 
   it("在两篇样例集上，按 2026 年应查到两篇，2027-12-27 那年今日仅命中确切日期那一篇，且正文全文检索有效", async () => {

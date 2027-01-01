@@ -1,4 +1,8 @@
-import { getPostTimelineInfo, sortPostSummaries } from "./markdown.ts";
+import {
+  extractYearFromText,
+  getPostTimelineInfo,
+  sortPostSummaries,
+} from "./markdown.ts";
 import type {
   Post,
   SearchMatchField,
@@ -69,7 +73,17 @@ export function filterAndRankPosts(
     if (options.starredOnly && !post.starred) continue;
 
     const timeline = getPostTimelineInfo(post);
-    if (yearFilter && timeline.year !== yearFilter) continue;
+    if (yearFilter) {
+      const eventYear = extractYearFromText(post.eventDate);
+      const fuzzyYear = extractYearFromText(post.eventFuzzyDate);
+      if (
+        timeline.year !== yearFilter &&
+        eventYear !== yearFilter &&
+        fuzzyYear !== yearFilter
+      ) {
+        continue;
+      }
+    }
 
     const { content, ...summary } = post;
 

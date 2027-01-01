@@ -21,6 +21,7 @@ interface StudyPageProps {
     category?: string | string[];
     tag?: string | string[];
     year?: string | string[];
+    month?: string | string[];
     view?: string | string[];
   }>;
 }
@@ -66,6 +67,7 @@ export default async function StudyPage({ searchParams }: StudyPageProps) {
         initialCategory={firstParam(sp.category)}
         initialTag={firstParam(sp.tag)}
         initialYear={firstParam(sp.year)}
+        initialMonth={firstParam(sp.month)}
         initialView={firstParam(sp.view)}
       />
     </PageTransition>

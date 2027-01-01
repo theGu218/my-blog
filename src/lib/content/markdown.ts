@@ -203,28 +203,44 @@ function extractDateFromSlug(slug: string): string {
   return match ? match[1] : "";
 }
 
-function extractYearFromText(text?: string): string {
+export function extractYearFromText(text?: string): string {
   if (!text) return "";
   const match = text.match(/(?:^|\D)((?:19|20)\d{2})(?:\D|$)/);
   return match ? match[1] : "";
 }
 
+function extractMonthFromDate(text?: string): string {
+  if (!text) return "";
+  const match = text.trim().match(/^(?:19|20)\d{2}-(\d{2})(?:-\d{2})?/);
+  if (!match) return "";
+  const num = Number(match[1]);
+  if (!Number.isInteger(num) || num < 1 || num > 12) return "";
+  return match[1];
+}
+
 export interface PostTimelineInfo {
-  /** 归属年份（如 "2026" 或 "未标年份"） */
+  /** 归属年份（按发表 / 落笔日期优先，如 "2027" 或 "未标年份"） */
   year: string;
-  /** 用于时间轴排序的日期键 */
+  /** 归属月份（两位 "01"~"12"，未标明确月份时为空字符串 ""） */
+  month: string;
+  /** 用于时间轴降序排列的日期键（发表日优先） */
   sortDate: string;
   /** 展示在时间轴节点上的主时间文字 */
   displayDate: string;
-  /** 是否为模糊发生时间（如“2026 年某个下午”） */
+  /** 主时间本身是否为模糊时间（仅当无发表/讲述日且仅剩模糊时间时为 true） */
   isFuzzy: boolean;
-  /** 若事件时间与讲述时间不同，附带说明（如“讲述于 2026-12-27”） */
+  /** 附带时间说明（如“追忆 2026 年”或“讲述于 2026-12-27”） */
   subDateLabel?: string;
+  /** 附带说明是否为追忆/历史事发时间（便于前台用斜体朱砂轻标） */
+  isMemoryNote?: boolean;
 }
 
 /**
- * 统一解析文章在时间轴上的展示时间与归属年份：
- * 优先使用真实发生时间（eventDate 或 eventFuzzyDate），其次回退到记录日期 date。
+ * 统一解析文章在时间轴上的展示时间与归属年月（发表日优先）：
+ * 1. 优先以发表 / 落笔日期（date，缺失时回退 toldDate）决定归属年份、月份与全站排序；
+ * 2. 若文章填写了 eventFuzzyDate 或与发表日不同的 eventDate，保留为括号追忆附注，
+ *    避免跨年总结或回忆文章穿越回往年或沉到列表底端；
+ * 3. 若文章完全缺少 date / toldDate，再回退至 eventDate 或 eventFuzzyDate。
  */
 export function getPostTimelineInfo(
   post: Pick<
@@ -232,59 +248,68 @@ export function getPostTimelineInfo(
     "date" | "eventDate" | "eventFuzzyDate" | "toldDate"
   >,
 ): PostTimelineInfo {
+  const recordDate = post.date?.trim() || "";
+  const told = post.toldDate?.trim() || "";
   const exactEvent = post.eventDate?.trim() || "";
   const fuzzyEvent = post.eventFuzzyDate?.trim() || "";
-  const told = post.toldDate?.trim() || "";
-  const recordDate = post.date?.trim() || "";
 
-  if (exactEvent) {
-    const year = extractYearFromText(exactEvent) || "未标年份";
-    const subDateLabel =
-      told && told !== exactEvent ? `讲述于 ${told}` : undefined;
+  const publishDate = recordDate || told;
+
+  if (publishDate) {
+    const year = extractYearFromText(publishDate) || "未标年份";
+    const month = extractMonthFromDate(publishDate);
+
+    let subDateLabel: string | undefined;
+    let isMemoryNote = false;
+
+    if (exactEvent && exactEvent !== publishDate) {
+      subDateLabel = `追忆 ${exactEvent}`;
+      isMemoryNote = true;
+    } else if (fuzzyEvent && fuzzyEvent !== publishDate) {
+      subDateLabel = `追忆 ${fuzzyEvent}`;
+      isMemoryNote = true;
+    } else if (recordDate && told && told !== recordDate) {
+      subDateLabel = `讲述于 ${told}`;
+    }
+
     return {
       year,
+      month,
+      sortDate: publishDate,
+      displayDate: publishDate,
+      isFuzzy: false,
+      subDateLabel,
+      isMemoryNote,
+    };
+  }
+
+  if (exactEvent) {
+    return {
+      year: extractYearFromText(exactEvent) || "未标年份",
+      month: extractMonthFromDate(exactEvent),
       sortDate: exactEvent,
       displayDate: exactEvent,
       isFuzzy: false,
-      subDateLabel,
     };
   }
 
   if (fuzzyEvent) {
     const fuzzyYear = extractYearFromText(fuzzyEvent);
-    const refDate = told || recordDate;
-    const refYear = extractYearFromText(refDate);
-    const year = fuzzyYear || refYear || "未标年份";
-    // 若模糊年份与讲述年份一致，用讲述日辅助同一年内的相对排序，但绝不把模糊日期伪造成确切月日
-    const sortDate =
-      fuzzyYear && refYear === fuzzyYear && refDate
-        ? refDate
-        : fuzzyYear
-          ? `${fuzzyYear}-00-00`
-          : refDate;
-    const subDateLabel = told
-      ? `讲述于 ${told}`
-      : recordDate
-        ? `记于 ${recordDate}`
-        : undefined;
     return {
-      year,
-      sortDate,
+      year: fuzzyYear || "未标年份",
+      month: "",
+      sortDate: fuzzyYear ? `${fuzzyYear}-00-00` : "",
       displayDate: fuzzyEvent,
       isFuzzy: true,
-      subDateLabel,
     };
   }
 
-  const year = extractYearFromText(recordDate) || "未标年份";
-  const subDateLabel =
-    told && told !== recordDate ? `讲述于 ${told}` : undefined;
   return {
-    year,
-    sortDate: recordDate,
-    displayDate: recordDate || "未标日期",
+    year: "未标年份",
+    month: "",
+    sortDate: "",
+    displayDate: "未标日期",
     isFuzzy: false,
-    subDateLabel,
   };
 }
 
