@@ -89,8 +89,9 @@ function compareMonthKeysDesc(a: string, b: string): number {
 
 /**
  * 曲水流觞 · 贝塞尔双缕弧线路径生成：
- * 根据年份玉扣与月份琉璃珠的实时中心坐标，生成 100% 穿过每颗球心的 C1 连续平滑弧线；
- * 长月份区间自动在中段加入柔缓水波折点，避免拉直，并支持第二缕流光伴丝在珠间舒展、珠心汇合。
+ * - 根据年份玉扣、月份琉璃珠与卷末收束琉璃珠的实时中心坐标，生成 100% 穿过每颗球心的 C1 连续平滑弧线；
+ * - 任意长段落（如某月含 5～10 篇文章）按高度自动分段生成柔缓交替水波弧线，绝不在中途截断或僵硬拉直；
+ * - 第二缕流光伴丝在珠间舒展缠绕、到每颗琉璃珠球心自然汇合，首尾对称轻收淡出。
  */
 function buildCurvedSilkPath(
   points: readonly CurvePoint[],
@@ -98,16 +99,19 @@ function buildCurvedSilkPath(
     phaseSign: number;
     twinOffset: number;
     tailBottom: number;
+    gutter: number;
     center: number;
     amp: number;
   },
 ): string {
   if (points.length === 0) return "";
-  const { phaseSign, twinOffset, tailBottom, center, amp } = options;
+  const { phaseSign, twinOffset, tailBottom, gutter, center, amp } = options;
   const first = points[0]!;
   const last = points[points.length - 1]!;
+  const clampX = (x: number) => Math.max(4, Math.min(gutter - 4, x));
 
-  const startX = first.x - phaseSign * Math.min(amp * 0.45, 7);
+  // 顶部柔和入笔短弧
+  const startX = clampX(first.x - phaseSign * Math.min(amp * 0.45, 7));
   const startY = Math.max(0, first.y - 18);
   let d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} Q ${first.x.toFixed(1)} ${(first.y - 9).toFixed(1)} ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
 
@@ -119,39 +123,57 @@ function buildCurvedSilkPath(
     const dir = i % 2 === 0 ? 1 : -1;
 
     if (dy > 240) {
-      const midY = p0.y + dy * 0.5;
-      const waveBow = Math.max(amp * 0.85, 9) * (dx >= 0 ? -1 : 1);
-      const midX = Math.max(
-        5,
-        Math.min(center * 2 - 5, center + waveBow * 0.65 + twinOffset * dir),
-      );
+      // 长段落自动铺开多段 C1 连续柔缓水波，确保从起珠一直优雅蜿蜒到落珠（含卷末收束琉璃珠）
+      const p0Side = Math.abs(p0.x - center) < 2 ? 0 : p0.x > center ? 1 : -1;
+      const p1Side = Math.abs(p1.x - center) < 2 ? 1 : p1.x > center ? 1 : -1;
+      let segments = Math.max(2, Math.min(10, Math.round(dy / 220)));
 
-      const c1x = p0.x + (dx === 0 ? dir * amp * 0.6 : 0) + twinOffset * 0.6;
-      const c1y = p0.y + dy * 0.24;
-      const c2x = midX - dx * 0.12;
-      const c2y = midY - dy * 0.16;
+      // 调整段数奇偶，使相邻折点严格左右交替、衔接最舒展
+      if (p0Side !== 0) {
+        const wantOdd = p0Side !== p1Side;
+        if (wantOdd && segments % 2 === 0) segments += 1;
+        if (!wantOdd && segments % 2 === 1) segments += 1;
+      }
 
-      const c3x = midX + dx * 0.12;
-      const c3y = midY + dy * 0.16;
-      const c4x = p1.x - (dx === 0 ? dir * amp * 0.6 : 0) - twinOffset * 0.6;
-      const c4y = p1.y - dy * 0.24;
+      const waveAmp = Math.max(amp * 0.72, 8);
+      const waypoints: CurvePoint[] = [p0];
+      for (let k = 1; k < segments; k += 1) {
+        const side = (segments - k) % 2 === 1 ? -p1Side : p1Side;
+        const twinWave = twinOffset * 0.55 * (k % 2 === 0 ? 1 : -1);
+        waypoints.push({
+          x: clampX(center + side * waveAmp + twinWave),
+          y: p0.y + (dy * k) / segments,
+        });
+      }
+      waypoints.push(p1);
 
-      d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${midX.toFixed(1)} ${midY.toFixed(1)}`;
-      d += ` C ${c3x.toFixed(1)} ${c3y.toFixed(1)}, ${c4x.toFixed(1)} ${c4y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      for (let k = 0; k < waypoints.length - 1; k += 1) {
+        const a = waypoints[k]!;
+        const b = waypoints[k + 1]!;
+        const segDy = b.y - a.y;
+        const startBow = k === 0 ? twinOffset * 0.45 * dir : 0;
+        const endBow = k === waypoints.length - 2 ? -twinOffset * 0.45 * dir : 0;
+        const c1x = clampX(a.x + startBow);
+        const c1y = a.y + segDy * 0.48;
+        const c2x = clampX(b.x + endBow);
+        const c2y = b.y - segDy * 0.48;
+        d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      }
     } else {
       const extraSway =
         Math.abs(dx) < 3 ? dir * Math.max(amp * 0.8, 8) : dx > 0 ? 3 : -3;
-      const c1x = p0.x + extraSway + twinOffset * dir;
+      const c1x = clampX(p0.x + extraSway + twinOffset * dir);
       const c1y = p0.y + dy * 0.48;
-      const c2x = p1.x - extraSway - twinOffset * dir;
+      const c2x = clampX(p1.x - extraSway - twinOffset * dir);
       const c2y = p1.y - dy * 0.48;
       d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
     }
   }
 
+  // 卷末收束琉璃珠下方对称微弧淡出
   const endY = last.y + tailBottom;
-  const endX = last.x + (last.x > center ? -amp * 0.55 : amp * 0.55);
-  d += ` Q ${last.x.toFixed(1)} ${(last.y + tailBottom * 0.58).toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`;
+  const endX = clampX(last.x + phaseSign * Math.min(amp * 0.45, 7));
+  d += ` Q ${last.x.toFixed(1)} ${(last.y + tailBottom * 0.52).toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`;
   return d;
 }
 
@@ -450,22 +472,22 @@ export function VerticalStudyView({
     svg.setAttribute("viewBox", `0 0 ${gutter} ${h}`);
     svg.style.height = `${h}px`;
 
-    const lastNode = points[points.length - 1];
-    const remainBelow = lastNode
-      ? Math.max(24, Math.min(72, h - lastNode.y - 12))
-      : 28;
+    // 底部已有卷末收束琉璃珠，尾丝与顶部入笔对称轻收 18px 即可
+    const tailBottom = 18;
 
     const mainD = buildCurvedSilkPath(points, {
       phaseSign: 1,
       twinOffset: 0,
-      tailBottom: remainBelow,
+      tailBottom,
+      gutter,
       center,
       amp,
     });
     const twinD = buildCurvedSilkPath(points, {
       phaseSign: -1,
       twinOffset: Math.max(5, amp * 0.48),
-      tailBottom: Math.max(18, remainBelow - 8),
+      tailBottom,
+      gutter,
       center,
       amp,
     });
@@ -625,16 +647,17 @@ export function VerticalStudyView({
     setFilter({ kind: "all" });
   };
 
-  // 为跨年份所有月份分配连续递增序号，保证左右错落琉璃珠自然起伏
-  const yearMonthIndexed = useMemo(() => {
+  // 为跨年份所有月份分配连续递增序号，并计算卷末收束琉璃珠的左右落位（与末月错落对称）
+  const { yearMonthIndexed, totalMonthOrbs } = useMemo(() => {
     let orbOrder = 0;
-    return groupedTimeline.map((yg) => ({
+    const list = groupedTimeline.map((yg) => ({
       ...yg,
       months: yg.months.map((mg) => ({
         ...mg,
         orbIndex: orbOrder++,
       })),
     }));
+    return { yearMonthIndexed: list, totalMonthOrbs: orbOrder };
   }, [groupedTimeline]);
 
   return (
@@ -898,7 +921,7 @@ export function VerticalStudyView({
                         stopOpacity="1"
                       />
                       <stop
-                        offset="92%"
+                        offset="96%"
                         stopColor="var(--qs-silk-c3)"
                         stopOpacity="1"
                       />
@@ -1141,6 +1164,16 @@ export function VerticalStudyView({
                   </section>
                   );
                 })}
+
+                {/* 卷末收束琉璃珠：无论末月有多少篇文章、下方有无更早月份，双缕弧线始终蜿蜒贯通至此收尾 */}
+                <div className="qs-v-track-tail" aria-hidden="true">
+                  <span
+                    className={`qs-v-liuli-orb ${
+                      totalMonthOrbs % 2 === 0 ? "is-left" : "is-right"
+                    }`}
+                    data-silk-node="tail"
+                  />
+                </div>
               </div>
             )}
           </div>

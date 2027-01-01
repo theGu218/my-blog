@@ -1851,6 +1851,17 @@ html.dark {
   border-bottom-color: transparent;
 }
 
+/* 卷末收束琉璃珠锚位（与末月左右错落对称，承接整条双缕弧线收尾） */
+.qs-v-track-tail {
+  position: relative;
+  height: 26px;
+}
+
+.qs-v-track-tail:hover .qs-v-liuli-orb {
+  transform: scale(1.12);
+  box-shadow: var(--qs-orb-shadow-hover);
+}
+
 .qs-v-entry {
   display: block;
   padding: 18px 2px;
